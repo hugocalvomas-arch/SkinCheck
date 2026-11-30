@@ -35,6 +35,7 @@ const A_MANO = {
   "medik8-press-and-clear-2-bha-tonic": "medik8-press-clear", "skinceuticals-a-g-e-interrupter-advanced-cream-for-mature-skin-types": "skinceuticals-a-g-e-interrupter-advanced",
   "svr-physiopure": "svr-physiopure-gel-moussant", "neostrata-clarify-hidratacion-ligera-spf40": "neostrata-clarify-sheer-hydration-spf-40",
   "la-roche-posay-eau-micellaire-ultra": "la-roche-posay-agua-micelar-ultra-pieles-reactivas", "la-roche-posay-hyalu-b5-serum": "la-roche-posay-hyalu-b5-suractivated-serum",
+  "sesderma-azelac-moisturizing-gel": "sesderma-azelac-gel-hidratante",
 };
 const porId = new Map(D.map(d => [d.i, d])), porMarca = {};
 for(const d of D) (porMarca[marca(d.m)] = porMarca[marca(d.m)] || []).push({d, t: tok(d.n), c: INCI_WEB.has(d.i) ? cabeza(INCI_WEB.get(d.i)) : null});
