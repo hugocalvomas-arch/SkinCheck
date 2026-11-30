@@ -14,7 +14,7 @@ export const AVISO: Record<EstadoCara, string> = {
   inclinada: 'Pon la cabeza recta',
   barbilla_arriba: 'Baja un poco la barbilla',
   barbilla_abajo: 'Sube un poco la barbilla',
-  oscura: 'Falta luz: ponte con la luz de frente',
+  oscura: 'Falta luz: ponte de frente a una ventana o una lámpara',
   quemada: 'Demasiada luz: apártate un poco del foco',
   sombra: 'La luz te da de lado: gírate hacia ella',
   ojos: 'Abre los ojos y mira a la cámara',
@@ -47,7 +47,7 @@ export const UMBRAL = {
   centro: 0.15,
   giro: 0.06, inclinacion: 8, // fracción del ancho (≈10°) / grados
   barbillaMin: 0.33, barbillaMax: 0.6,
-  luzMin: 70, luzMax: 215, sombra: 0.25,
+  luzMin: 100, luzMax: 215, sombra: 0.25,
   ojos: 0.55, sonrisa: 0.5,
   movimiento: 0.012,
 }

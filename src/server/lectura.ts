@@ -22,6 +22,7 @@ export const QUE_ES: Record<string, string> = {
   hidratacion: 'A la piel le falta agua: se ve más apagada y puede notarse tirante.',
   poros: 'Poros más visibles, sobre todo en nariz y mejillas.',
   ojeras: 'Sombra oscura bajo los ojos.',
+  bolsas: 'Hinchazón bajo los ojos. La cosmética la mejora poco; ayudan el frío, dormir bien y un contorno descongestivo.',
   acne: 'Granitos e imperfecciones.',
   tono: 'Piel apagada o con el tono poco uniforme.',
 }
@@ -112,6 +113,14 @@ export function construirLectura(foto: ResultadoFoto | null, mejorar: string[], 
       ingredientes: ings.map((o) => o.nombre),
     }
   })
+  // Piel sin nada marcado (P31, «Mantener»): el motor elige ingredientes de mantenimiento que no cuelgan de ningún
+  // aspecto de la foto. Sin esto, la pantalla de ingredientes salía vacía (prueba de Hugo, 30/11).
+  for (const o of opciones) {
+    if (ingredientes.has(o.nombre) || !(o.objetivos ?? []).includes('Mantener')) continue
+    const f = o.ficha ? FICHA[o.ficha] : undefined
+    const motivo = o.motivo && !/no cabe/i.test(o.motivo) ? o.motivo : o.motivo ? 'Entraría en una rutina con más pasos.' : null
+    ingredientes.set(o.nombre, { nombre: o.nombre, turno: o.turno ?? null, para: ['Mantener tu piel'], ahora: o.papel !== 'no_ahora', por_que: o.por_que ?? '', motivo, frase: f?.frase || null, cuando: f?.resumen?.['Cuándo usar'] || null })
+  }
   // Primero los que entran ya en la rutina
   const lista = [...ingredientes.values()].sort((x, y) => Number(y.ahora) - Number(x.ahora))
   const reactiva = (respuestas?.reactiva != null && respuestas.reactiva !== 'nunca') || (foto?.ui?.rojez ?? 100) < 55

@@ -445,10 +445,12 @@ function pauta(r, P, c, veto, modo){
   const ojos = ["P15", "P17", "P18", "P19"].some(x => P.includes(x));
   // quinto producto: otro tratamiento antes que un contorno que nadie ha pedido. Escalado (Hugo, 27/11): en la completa, un ingrediente principal que
   // no cabe gana al contorno de relleno; el contorno solo se queda el hueco con ojeras por debajo de 60 (R31). Antes bastaba con arrugas o firmeza para quitarle el sitio
-  const tercero = N === 5 && !suave && (r._escalado ? nb("ojeras") >= 60 : !ojos) && !c.reactiva && !c.rojez && lista.length > 2;
+  // Zona de los ojos: la peor nota entre ojeras y bolsas (Hugo, 30/11: las bolsas cuentan para el contorno)
+  const nOjos = Math.min(nb("ojeras"), nb("bolsas"));
+  const tercero = N === 5 && !suave && (r._escalado ? nOjos >= 60 : !ojos) && !c.reactiva && !c.rojez && lista.length > 2;
   // ojeras por debajo de 60 (Hugo, 24/11, R31): contorno también en la básica y la media. En la básica, solo si no hay algo peor que tratar con el sérum
-  const peorQueOjeras = A_FOTO.some(k => k !== "ojeras" && nb(k) < nb("ojeras"));
-  const reservaOjos = nb("ojeras") < 60 && N < 5 && !suave && !c.menor18 && !c.barrera && !c.receta && (N >= 4 || !peorQueOjeras) ? 1 : 0;
+  const peorQueOjeras = A_FOTO.some(k => k !== "ojeras" && nb(k) < nOjos);
+  const reservaOjos = nOjos < 60 && N < 5 && !suave && !c.menor18 && !c.barrera && !c.receta && (N >= 4 || !peorQueOjeras) ? 1 : 0;
   // R35 frente al contorno (Hugo, 25/11, pregunta 2): con manchas <60, desde la media el contorno no le quita el hueco a la vitamina C o el azelaico de mañana (máximo 6 productos con el solar)
   const r35 = N >= 4 && nb("manchas") < 60 && !r.mantenimiento && lista.some(x => ["vitc", "despigmentante", "azelaico_mixto"].includes(x.k));
   const maxSerums = c.barrera || c.receta || c.procedimiento ? 0 : leve && N < 4 ? (reservaOjos ? 0 : 1) : Math.max(0, (N >= 6 || tercero ? 3 : N >= 4 ? 2 : 1) - (r35 ? 0 : reservaOjos));
@@ -540,7 +542,7 @@ function pauta(r, P, c, veto, modo){
   if(P.includes("P09") && !suave) huecos.push({slot: "posafeitado", etiqueta: "Después del afeitado", turno: "AM"});
   // el contorno solo entra si lo que se quiere mejorar está en los ojos (ojeras, arrugas, firmeza)
   // Hugo, 25/11 (pregunta 9): el contorno entra solo por su nota de ojeras (<75 en la completa), nunca por las arrugas de la cara
-  if(N >= 5 && (nb("ojeras") < 75 || r.mantenimiento) && !suave && !c.menor18 && !huecos.some(h => h.slot === "contorno") && huecos.length + 2 <= 6) huecos.push({slot: "contorno", etiqueta: "Contorno de ojos", turno: "AMPM"});
+  if(N >= 5 && (Math.min(nb("ojeras"), nb("bolsas")) < 75 || r.mantenimiento) && !suave && !c.menor18 && !huecos.some(h => h.slot === "contorno") && huecos.length + 2 <= 6) huecos.push({slot: "contorno", etiqueta: "Contorno de ojos", turno: "AMPM"});
   if(N >= 6 && !suave && serums.length < 3){
     if(c.piel === "seca" || P.includes("P28")) huecos.push({slot: "H2", etiqueta: "Crema de noche", turno: "PM"});
   }

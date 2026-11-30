@@ -434,7 +434,9 @@ export function Camara({ error, onFoto, onMovil }: { error: string; onFoto: (b64
       const { brillo, nitidez } = brilloYNitidez(mc.getImageData(0, 0, 200, 200).data, 200, 200)
       intentos.current++
       const ultima = intentos.current >= 3 // a la tercera se envía la mejor que haya, para no dejarla esperando
-      if (!ultima && brillo < 60) { setAviso('La foto ha salido oscura. Busca más luz de frente y la repetimos.'); setFase('colocando'); return }
+      // Con poca luz no se envía nunca, ni a la tercera: Perfect Corp la rechaza (error_lighting_dark) y el aviso
+      // llegaría al final del todo (prueba de Hugo, 30/11). Mejor decirlo aquí, con la cámara delante.
+      if (brillo < BRILLO_MIN) { setAviso('Falta luz en la cara. Ponte de frente a una ventana o a una lámpara y la repetimos.'); setFase('colocando'); return }
       if (!ultima && brillo > 225) { setAviso('La foto ha salido con demasiada luz. Apártate un poco del foco y la repetimos.'); setFase('colocando'); return }
       if (!ultima && nitidez < NITIDEZ_MIN) { setAviso('La foto ha salido movida. No te muevas un momento y la repetimos.'); setFase('colocando'); return }
       enviar(c)
@@ -494,6 +496,8 @@ export function Camara({ error, onFoto, onMovil }: { error: string; onFoto: (b64
 }
 
 const NITIDEZ_MIN = 12
+// Brillo medio mínimo del centro de la cara (0-255). Con 60 pasaban fotos que Perfect Corp rechazaba por oscuras.
+const BRILLO_MIN = 100
 
 // Foto con el móvil (Hugo, 28/11): QR con un enlace de un solo uso que caduca a los 10 min.
 // El móvil abre la misma cámara automática; esta pantalla espera la foto y sigue el recorrido con ella.

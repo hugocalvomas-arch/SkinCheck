@@ -9,6 +9,8 @@ export type ResultadoFoto = {
   /** ui_score original de Perfect Corp por aspecto (más alto = piel mejor) */
   ui: Record<string, number>
   edad_piel?: number
+  /** Tipo de piel que mide Perfect Corp (por toda la cara y, si lo da, por zonas) */
+  tipo_piel?: { cara?: TipoPiel; t?: TipoPiel; u?: TipoPiel }
   puntuacion_global?: number
   /** zonas: imagen con las marcas de cada aspecto (aspecto -> url), para enseñarlas por separado en el iPad */
   imagenes: { marcas: string[]; zonas?: Record<string, string>; despues?: string; caducan: string }
@@ -31,14 +33,19 @@ export const UMBRALES_POR_DEFECTO: { aspecto: string; problema: string; umbral: 
 
 export const NOMBRE_ASPECTO: Record<string, string> = {
   acne: 'Granitos', poros: 'Poros', brillo: 'Brillo', manchas: 'Manchas', tono: 'Luminosidad', arrugas: 'Arrugas',
-  firmeza: 'Firmeza', textura: 'Textura', rojez: 'Rojeces', hidratacion: 'Hidratación', ojeras: 'Ojeras',
+  firmeza: 'Firmeza', textura: 'Textura', rojez: 'Rojeces', hidratacion: 'Hidratación', ojeras: 'Ojeras', bolsas: 'Bolsas',
 }
 
 // aspecto -> clave de Perfect Corp en el análisis (SD) y en la simulación
 const ANALISIS: Record<string, string> = {
   acne: 'acne', poros: 'pore', brillo: 'oiliness', manchas: 'age_spot', tono: 'radiance', arrugas: 'wrinkle',
   firmeza: 'firmness', textura: 'texture', rojez: 'redness', hidratacion: 'moisture', ojeras: 'dark_circle_v2',
+  bolsas: 'eye_bag', // Hugo, 30/11: se mide y cuenta para el contorno de ojos
 }
+// Tipo de piel de Perfect Corp (Hugo, 30/11). No es una nota: es una clase (normal, grasa, seca, mixta), por toda la cara y por zonas T y U
+const TIPO_PIEL = 'skin_type'
+export type TipoPiel = 'normal' | 'grasa' | 'seca' | 'mixta'
+const CLASE: [RegExp, TipoPiel][] = [[/combination|mixed/i, 'mixta'], [/oily/i, 'grasa'], [/dry/i, 'seca'], [/normal/i, 'normal']]
 const SIMULACION: Record<string, string> = {
   acne: 'acne', poros: 'pores', brillo: 'oiliness', manchas: 'spots', tono: 'radiance', arrugas: 'wrinkle',
   textura: 'texture', rojez: 'redness', ojeras: 'dark_circle',
@@ -153,6 +160,30 @@ function leerPuntuaciones(d: any) {
   return { ui, urls: [...new Set(urls)], zonas, global, edad }
 }
 
+/**
+ * Tipo de piel: Perfect Corp no publica cómo lo devuelve, así que se busca cualquier texto con la clase
+ * bajo skin_type (whole / t_zone / u_zone). La forma real se escribe en los logs para comprobarla en la primera prueba.
+ */
+function leerTipoPiel(d: any): ResultadoFoto['tipo_piel'] {
+  let nodo: any
+  const buscar = (x: any, clave?: string) => {
+    if (nodo || !x || typeof x !== 'object') return
+    if (Array.isArray(x)) return x.forEach((y) => buscar(y, clave))
+    if ((x.type ?? clave) === TIPO_PIEL) { nodo = x; return }
+    for (const [k, v] of Object.entries(x)) buscar(v, k)
+  }
+  buscar(d.results ?? d)
+  if (!nodo) return undefined
+  console.log('[perfectcorp] tipo de piel', JSON.stringify(forma(nodo)))
+  const clase = (x: any): TipoPiel | undefined => {
+    if (typeof x === 'string' && !/^https?:/.test(x)) return CLASE.find(([re]) => re.test(x))?.[1]
+    if (x && typeof x === 'object') for (const v of Object.values(x)) { const c = clase(v); if (c) return c }
+    return undefined
+  }
+  const out = { cara: clase(nodo.whole ?? nodo), t: clase(nodo.t_zone), u: clase(nodo.u_zone) }
+  return out.cara || out.t || out.u ? out : undefined
+}
+
 // Forma del resultado sin enlaces, para calibrar (aparece en los logs de Vercel)
 function forma(x: any, prof = 0): any {
   if (prof > 4) return '…'
@@ -162,6 +193,9 @@ function forma(x: any, prof = 0): any {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+/** Intensidad mínima (100 − nota) para simular un aspecto, y fuerza máxima de la simulación */
+const SIM_MIN = 25, SIM_MAX = 0.5
+
 export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | { error: string }> {
   const clave = process.env.PERFECTCORP_API_KEY
   if (!clave) return { error: 'El análisis con foto aún no está activado (falta la clave del proveedor). Sigue sin foto.' }
@@ -170,10 +204,18 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
   try {
     const fileId = await subir(api, Buffer.from(jpegBase64, 'base64'))
 
-    // 1. Análisis: 11 aspectos en calidad SD (14 unidades), con las zonas pintadas sobre la cara
-    const t = await api('/s2s/v2.0/task/skin-analysis', {
+    // 1. Análisis: 12 aspectos más el tipo de piel en calidad SD (16 unidades), con las zonas pintadas sobre la cara
+    const pedir = (acciones: string[]) => api('/s2s/v2.0/task/skin-analysis', {
       method: 'POST',
-      body: { src_file_id: fileId, dst_actions: Object.values(ANALISIS), miniserver_args: { enable_mask_overlay: true }, format: 'json' },
+      body: { src_file_id: fileId, dst_actions: acciones, miniserver_args: { enable_mask_overlay: true }, format: 'json' },
+    })
+    // 13 aspectos (16 unidades). Si la versión de la API no acepta los dos nuevos, se repite sin ellos (un error así no gasta unidades)
+    const t = await pedir([...Object.values(ANALISIS), TIPO_PIEL]).catch((e) => {
+      if (e instanceof ErrorProveedor && /not available|invalid/i.test(e.codigo)) {
+        console.error('[perfectcorp] sin tipo de piel ni bolsas:', e.codigo)
+        return pedir(Object.values(ANALISIS).filter((k) => k !== 'eye_bag'))
+      }
+      throw e
     })
     const d = await esperarTarea(api, `/s2s/v2.0/task/skin-analysis/${t.data.task_id}`)
     console.log('[perfectcorp] analisis', JSON.stringify(forma(d)))
@@ -183,11 +225,14 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
 
     // 2. Simulación del "después": los 4 aspectos más marcados que se pueden simular (4 unidades)
     let despues: string | undefined
-    const top = Object.entries(puntuaciones).filter(([a, v]) => SIMULACION[a] && v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4)
+    // Solo lo que está marcado de verdad (nota de 75 o menos) y con una fuerza proporcional. Antes se simulaban siempre
+    // 4 aspectos con un mínimo de 0,3: en una piel sana la cara salía planchada, con aspecto de filtro (prueba de Hugo, 30/11).
+    // Sin nada marcado no hay simulación: el paso del antes y el después no sale y se ahorran 4 unidades.
+    const top = Object.entries(puntuaciones).filter(([a, v]) => SIMULACION[a] && v >= SIM_MIN).sort((a, b) => b[1] - a[1]).slice(0, 4)
     if (top.length) {
       try {
         const cuerpo: Record<string, unknown> = { src_file_id: fileId }
-        for (const [a, v] of top) cuerpo[SIMULACION[a]] = Math.round(Math.min(0.8, Math.max(0.3, v / 100 + 0.2)) * 100) / 100
+        for (const [a, v] of top) cuerpo[SIMULACION[a]] = Math.round(Math.min(SIM_MAX, v / 100) * 100) / 100
         const ts = await api('/s2s/v2.0/task/skin-simulation', { method: 'POST', body: cuerpo })
         const ds = await esperarTarea(api, `/s2s/v2.0/task/skin-simulation/${ts.data.task_id}`)
         console.log('[perfectcorp] simulacion', JSON.stringify(forma(ds)))
@@ -201,6 +246,7 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
       puntuaciones,
       ui,
       edad_piel: edad,
+      tipo_piel: leerTipoPiel(d),
       puntuacion_global: global,
       imagenes: { marcas: urls, zonas, despues, caducan: new Date(Date.now() + 2 * 3600_000).toISOString() },
     }
@@ -210,3 +256,33 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
     return { error: mensaje(codigo) }
   }
 }
+
+/**
+ * Calibración del antes y después (solo administración, Hugo 30/11): la misma foto y los mismos aspectos
+ * a varias fuerzas, para elegir a ojo la que queda natural. Cada fuerza es una simulación: 4 unidades.
+ */
+export async function simularFuerzas(jpegBase64: string, aspectos: string[], fuerzas: number[]): Promise<{ fuerza: number; url?: string; error?: string }[] | { error: string }> {
+  const clave = process.env.PERFECTCORP_API_KEY
+  if (!clave) return { error: 'Falta la clave de Perfect Corp en este entorno.' }
+  const claves = aspectos.map((a) => SIMULACION[a]).filter(Boolean)
+  if (!claves.length || !fuerzas.length || fuerzas.length > 4) return { error: 'Elige al menos un aspecto y de 1 a 4 fuerzas.' }
+  const api = cliente(clave)
+  try {
+    const fileId = await subir(api, Buffer.from(jpegBase64, 'base64'))
+    return await Promise.all(fuerzas.map(async (fuerza) => {
+      try {
+        const cuerpo: Record<string, unknown> = { src_file_id: fileId }
+        for (const k of claves) cuerpo[k] = fuerza
+        const ts = await api('/s2s/v2.0/task/skin-simulation', { method: 'POST', body: cuerpo })
+        const ds = await esperarTarea(api, `/s2s/v2.0/task/skin-simulation/${ts.data.task_id}`)
+        return { fuerza, url: leerPuntuaciones(ds).urls[0] }
+      } catch (e) {
+        return { fuerza, error: mensaje(e instanceof ErrorProveedor ? e.codigo : (e as Error).message) }
+      }
+    }))
+  } catch (e) {
+    return { error: mensaje(e instanceof ErrorProveedor ? e.codigo : (e as Error).message) }
+  }
+}
+
+export const ASPECTOS_SIMULABLES = Object.keys(SIMULACION)
