@@ -43,7 +43,7 @@ const A = {
   escualano: [["squalane"], "media", "escualano"],
   ectoina: [["ectoin"], "media", "ectoina"],
   zinc: [["zinc pca", "zinc gluconate"], "media", "zinc"],
-  perfume: [["parfum", "fragrance"], "-", "perfume"],
+  perfume: [["parfum", "fragrance", "methyldihydrojasmonate"], "-", "perfume"],   // decisión 1 (Hugo, 30/11): el Methyldihydrojasmonate (hedione) es un perfumante
   alcohol: [["alcohol denat", "sd alcohol"], "-", "alcohol"],
   mentol: [["menthol", "camphor"], "-", "mentol o alcanfor"],
   // Hito 1, propuesta 11 (Hugo, 27/11): aceites esenciales, dentro del sistema de fragancias. Se detectan por la planta + «oil» (ver AE_PLANTAS);

@@ -217,7 +217,10 @@ function revisar(c, res, M){
     if(emb) for(const k of RETINOIDES.concat(["bakuchiol", "tranexamico", "thiamidol", "arbutina", "kojico"], c.embarazo === "embarazo" ? ["glicolico", "lactico", "mandelico"] : [])) for(const x of tiene(k)) add("CRÍTICO", "veto de embarazo o lactancia", `${x.p.marca} · ${x.p.producto} lleva ${k}`);
     if(emb && c.embarazo === "embarazo") for(const x of ps.filter(x => (x.p.inci_completo || []).some(i => /\bsalicylic acid\b|betaine salicylate/i.test(i) && !/capryloyl/i.test(i)))) add("CRÍTICO", "veto de embarazo", `${x.p.producto} lleva salicílico o betaína salicilato (R4)`);
     if(c.edad === "14-17") for(const k of RETINOIDES.concat(["bakuchiol", "glicolico", "lactico"])) for(const x of tiene(k, noAcl)) add("CRÍTICO", "menor con activo vetado", `${x.p.producto} lleva ${k}`);
-    if(c.edad === "14-17" && o.productos.some(p => /^serum/.test(p.slot))) add("GRAVE", "menor con sérum", "de 14 a 17 años la rutina es limpiador, hidratante y solar");
+    // decisión 4 (Hugo, 30/11): de 14 a 17 años vale un sérum antiacné sin receta (azelaico o niacinamida) y nada más; antes, ningún sérum
+    { const sm = o.productos.filter(p => /^serum/.test(p.slot) && p.id).map(p => M.POR.get(p.id)).filter(Boolean);
+      if(sm.length > 1 || sm.some(P => !["azelaico", "niacinamida"].some(k => aDosis(P, k)) || ["vitc_pura", "tranexamico", "thiamidol", "arbutina", "kojico", "mandelico", "salicilico"].some(k => aDosis(P, k))))
+        if(c.edad === "14-17") add("GRAVE", "menor con sérum que no es un antiacné suave", sm.map(P => P.producto).join(", ")); }
     if(c.receta === "si"){ if(o.modo !== "suave") add("CRÍTICO", "receta sin modo suave", o.modo);
       if(o.productos.some(p => /^serum/.test(p.slot) && p.id)) add("CRÍTICO", "receta con sérum de tratamiento", o.productos.filter(p => /^serum/.test(p.slot)).map(p => p.producto).join(", "));
       for(const k of RETINOIDES.concat(["glicolico", "lactico", "salicilico", "azelaico", "vitc_pura"])) for(const x of tiene(k, noAcl).filter(x => aDosis(x.p, k))) add("CRÍTICO", "receta con activo encima", `${x.p.producto} lleva ${k}`); }

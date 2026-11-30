@@ -5,7 +5,7 @@ module.exports = {
   // Sección 6 del catálogo: opción por defecto de cada decisión
   embarazo_acidos: "permitir",            // 1 · salicílico ≤2 % y AHA faciales, sin peelings. Alternativa: "vetar"
   embarazo_veta_arbutina_kojico: true,    // se mantiene el veto que ya había (Hugo, 03/10)
-  acne_14_17: "limpiador_hidratante_solar", // 2 · sin retinoide. Alternativa: "minima_y_derivar"
+  acne_14_17: "tratamiento_sin_receta", // decisión 4 (Hugo, 30/11): un sérum antiacné (azelaico o niacinamida). Antes: "limpiador_hidratante_solar"
   retinoide_inicio: [{semanas: [1, 4], noches: 2}, {semanas: [5, 12], noches: 3}, {semanas: [13, null], noches: 3}], // 3
   retinoide_techo: 3,                     // 4 · noches por defecto; diario opcional
   retinoide_y_acido_misma_noche: false,   // 5
