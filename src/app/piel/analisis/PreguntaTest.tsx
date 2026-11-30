@@ -7,27 +7,29 @@ import type { Pregunta, Respuestas } from '@/lib/cuestionario'
 import { BLOQUES_ONLINE, opcionesOnline } from '@/lib/testOnline'
 
 /** Una pregunta del test online: de una opción (avanza al tocar) o de varias (con «Seguir»), con subtítulo en las opciones que lo traen. */
-export function PreguntaTest({ q, r, n, total, onResp, onAtras }: { q: Pregunta; r: Respuestas; n: number; total: number; onResp: (v: string | string[]) => void; onAtras: () => void }) {
+export function PreguntaTest({ q, r, n, total, onResp, onAtras, pasoTexto }: { q: Pregunta; r: Respuestas; n: number; total: number; onResp: (v: string | string[]) => void; onAtras: () => void; pasoTexto?: string }) {
   const ops = opcionesOnline(q, r)
   const [sel, setSel] = useState<string[]>(Array.isArray(r[q.id]) ? r[q.id] : [])
   const bloque = BLOQUES_ONLINE.indexOf(q.bloque)
   const pulsa = (v: string) => {
     if (!q.multi) return onResp(v)
     // «Nada» excluye el resto, y elegir otra cosa quita «Nada»
-    setSel((s) => (s.includes(v) ? s.filter((x) => x !== v) : v === 'nada' ? ['nada'] : [...s.filter((x) => x !== 'nada'), v]))
+    // Con tope (prioridades: dos como mucho), la más antigua deja sitio a la nueva
+    const max = (q as any).max as number | undefined
+    setSel((s) => (s.includes(v) ? s.filter((x) => x !== v) : v === 'nada' ? ['nada'] : [...s.filter((x) => x !== 'nada'), v].slice(max ? -max : 0)))
   }
   return (
     <Bloque>
       <div className="w-full max-w-2xl grid gap-2">
         <div className="flex items-center justify-between text-sm text-[var(--k-muted)]">
-          <span>{q.bloque} <span className="opacity-60">· parte {bloque + 1} de {BLOQUES_ONLINE.length}</span></span>
-          <span className="num">{n + 1} / {total}</span>
+          <span>{pasoTexto ?? <>{q.bloque} <span className="opacity-60">· parte {Math.max(bloque, 0) + 1} de {BLOQUES_ONLINE.length}</span></>}</span>
+          {!pasoTexto && <span className="num">{n + 1} / {total}</span>}
         </div>
         <span className="h-1 rounded-full bg-[var(--k-line)] overflow-hidden"><span className="block h-full bg-[var(--k-accent)] transition-[width] duration-200" style={{ width: `${((n + 1) / total) * 100}%` }} /></span>
       </div>
       <h2 className="titulo max-w-2xl">{q.t}</h2>
       {q.nota && <p className="texto max-w-2xl">{q.nota}</p>}
-      {q.multi && <p className="text-sm text-[var(--k-muted)] -mt-2">Puedes marcar varias.</p>}
+      {q.multi && <p className="text-sm text-[var(--k-muted)] -mt-2">{(q as any).max ? `Elige ${(q as any).max === 2 ? 'una o dos' : `hasta ${(q as any).max}`}.` : 'Puedes marcar varias.'}</p>}
       <div className={`w-full max-w-2xl grid gap-3 ${ops.length > 4 && ops.every((o) => String(o[1]).length < 28 && !o[2]) ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {ops.map((o: any[]) => {
           const v = String(o[0])

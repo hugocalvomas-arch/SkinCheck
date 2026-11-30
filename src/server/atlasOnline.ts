@@ -30,7 +30,7 @@ function niveles(rutinas: any, lectura: Lectura): Record<string, AtlasNivel> {
         activo: p.activo ?? null, frec: p.frecuencia ?? null, para: String(p.para ?? '').replace(/\.$/, ''), modo: MODO[cat],
         dosis: p.dosis_tipo === 'declarada' && p.dosis ? String(p.dosis).split(',')[0] : null,
         ademas: (p.ademas ?? [])[0] ? String(p.ademas[0]).replace(/^lleva además /, '') : null,
-        url: p.web?.url ?? null, foto: p.web?.foto ?? null,
+        url: p.web?.url ?? null, comparar: p.web?.comparar ?? null, foto: p.web?.foto ?? null,
         nota: p.web?.notas?.[0] ?? null,
         empate: (p.empate ?? []).map((e: any) => ({ marca: e.marca, nombre: e.producto, precio: e.precio ?? null, url: e.web?.url ?? null })),
       }
@@ -53,7 +53,7 @@ function niveles(rutinas: any, lectura: Lectura): Record<string, AtlasNivel> {
   return out
 }
 
-export function datosAtlas(a: ResultadoFoto, rutinas: any, lectura: Lectura): AtlasDatos {
+export function datosAtlas(a: ResultadoFoto, rutinas: any, lectura: Lectura, elegidas: string[] = []): AtlasDatos {
   const notas: Record<string, number> = {}
   for (const k of Object.keys(ASPECTOS)) {
     const v = a.ui?.[k] ?? (a.puntuaciones?.[k] != null ? 100 - a.puntuaciones[k] : null)
@@ -65,7 +65,9 @@ export function datosAtlas(a: ResultadoFoto, rutinas: any, lectura: Lectura): At
   const objetivos = lectura.objetivos.filter((o) => notas[o.aspecto] != null).slice(0, 2).map((o, i) => ({
     aspecto: o.aspecto,
     frase: o.que_es || ASPECTOS[o.aspecto]?.mira || o.nombre,
-    porque: `Con un ${notas[o.aspecto]}, es ${i === 0 ? 'tu nota más baja' : 'de tus notas más bajas'}, y es lo que tu rutina trabaja ${i === 0 ? 'en primer lugar' : 'a continuación'}.`,
+    porque: elegidas.includes(o.aspecto)
+      ? `Tu nota es ${notas[o.aspecto]} y lo has elegido como ${i === 0 ? 'lo primero' : 'lo segundo'} que quieres tratar: tu rutina lo trabaja ${i === 0 ? 'en primer lugar' : 'a continuación'}.`
+      : `Con un ${notas[o.aspecto]}, es ${i === 0 ? 'tu nota más baja' : 'de tus notas más bajas'}, y es lo que tu rutina trabaja ${i === 0 ? 'en primer lugar' : 'a continuación'}.`,
     papel: o.alcance ?? 'La cosmética ayuda, con constancia.',
     con: o.ingredientes.length ? `Con ${o.ingredientes.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(', ').replace(/, ([^,]*)$/, ' y $1')}, y siempre con protector solar.` : 'Con una rutina básica bien hecha y protector solar cada mañana.',
     plazo: o.plazo,
@@ -108,5 +110,6 @@ export function datosAtlas(a: ResultadoFoto, rutinas: any, lectura: Lectura): At
     avisos: (completa.avisos ?? []).slice(0, 4),
     consultas: textosConsulta(rutinas?.derivacion),
     web: WEB_HBP,
+    elegidas: elegidas.length > 0,
   }
 }

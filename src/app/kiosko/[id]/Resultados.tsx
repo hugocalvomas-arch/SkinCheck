@@ -405,6 +405,7 @@ function Columna({ icono, titulo, productos, desde, nombreActivo }: { icono: Rea
                 {p.frecuencia && <span className="block text-sm text-[var(--k-accent)]">{p.frecuencia}</span>}
                 {p.bajo_pedido && <span className="block text-sm text-[var(--k-muted)]">Bajo pedido: la farmacia te lo consigue</span>}
                 {p.web && <a href={p.web.url} target="_blank" rel="noopener" className="inline-block mt-1 text-sm text-[var(--k-accent)] underline underline-offset-2">Ver la ficha completa (INCI y análisis)</a>}
+                {p.web?.comparar && <a href={p.web.comparar} target="_blank" rel="noopener" className="block mt-1 text-sm text-[var(--k-accent)] underline underline-offset-2">Compáralo con lo que usas ahora</a>}
               </span>
               {empate.length > 0 && (
                 <div className="col-span-3 mt-2 pt-2 border-t border-[var(--k-line)] grid gap-2 r-sube" style={{ ['--d' as any]: `${d + 350}ms` }}>

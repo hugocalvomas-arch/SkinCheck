@@ -12,7 +12,8 @@ export const WEB_HBP = 'https://hugosbeautyproject.com'
 export function webDe(id: string | null | undefined) {
   const w = id ? WEB[id] : undefined
   if (!w) return null
-  return { url: `${WEB_HBP}/productos/${w.slug}`, foto: w.foto ? `${WEB_HBP}/img/tienda/${w.foto}` : null, notas: w.notas }
+  const para = w.notas[0]?.problema
+  return { url: `${WEB_HBP}/productos/${w.slug}`, comparar: `${WEB_HBP}/productos/comparar?p=${encodeURIComponent(w.slug)}${para ? `&para=${encodeURIComponent(para)}` : ''}`, foto: w.foto ? `${WEB_HBP}/img/tienda/${w.foto}` : null, notas: w.notas }
 }
 
 // Sin tope de precio en ningún nivel: los niveles solo cambian el número de productos.
@@ -55,8 +56,9 @@ export function calcularRutinasOnline(respuestas: Record<string, any>) {
   const sinPedido = new Set<string>()
   const rutinas: Record<string, any> = {}
   let comun: any = null
-  // Los tres niveles encadenados: cada uno parte del anterior y solo suma
-  const outs = motor.calcularNiveles(respuestas, LISTA, NIVELES.map((n) => ({ productos: n.productos, presupuesto: n.presupuesto })))
+  // El presupuesto lo elige la persona (web para consumidora); sin respuesta, sin tope. Los tres niveles encadenados
+  const tope = ['bajo', 'medio', 'alto'].includes(respuestas.presupuesto) ? respuestas.presupuesto : 'alto'
+  const outs = motor.calcularNiveles(respuestas, LISTA, NIVELES.map((n) => ({ productos: n.productos, presupuesto: tope })))
   for (const [i, n] of NIVELES.entries()) {
     const out = outs[i]
     const r = resumen(out, sinPedido)
@@ -65,5 +67,6 @@ export function calcularRutinasOnline(respuestas: Record<string, any>) {
     comun ??= { perfil: out.perfil, derivacion: out.derivacion, no_recomiendo: out.no_recomiendo }
   }
   const unica = respuestas.receta === 'si'
-  return { ...comun, rutinas, unica, productos_en_stock: LISTA.length, sin_stock: false }
+  return { ...comun, rutinas, unica, presupuesto: tope, productos_en_stock: LISTA.length, sin_stock: false }
 }
+

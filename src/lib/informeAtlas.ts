@@ -6,7 +6,7 @@
 export type AtlasProducto = {
   paso: string; turno: string; cat: string; marca: string; nombre: string; precio: number | null; ml: number | null
   activo: string | null; frec: string | null; para: string; modo: string; dosis: string | null; ademas: string | null
-  url: string | null; foto: string | null; nota: { problema: string; nota: number; por_que: string } | null
+  url: string | null; comparar: string | null; foto: string | null; nota: { problema: string; nota: number; por_que: string } | null
   empate: { marca: string; nombre: string; precio: number | null; url: string | null }[]
 }
 export type AtlasNivel = {
@@ -25,6 +25,8 @@ export type AtlasDatos = {
   avisos: string[]
   consultas: string[]
   web: string
+  /** La persona eligió qué tratar primero (si no, son sus notas más bajas) */
+  elegidas?: boolean
 }
 
 export const ASPECTOS: Record<string, { n: string; mira: string; Bien: string; Leve: string; Moderado: string; Marcado: string }> = {
@@ -275,7 +277,7 @@ export function htmlAtlas(d0: AtlasDatos, nivelClave: string, foto: string | nul
   /* 4 · II: prioridades */
   if (d.objetivos.length) {
     P.push(pagina('Lo que te conviene cuidar', `
-      <div class="apertura"><span class="rom">II</span><div><div class="kicker">Lo que te conviene cuidar</div><h2>${d.objetivos.length > 1 ? `${d.objetivos.length === 2 ? 'Dos' : 'Tres'} prioridades,<br>elegidas para ti` : 'Una prioridad,<br>elegida para ti'}</h2><p class="lead">No porque el resto no importe, sino porque una rutina enfocada se sigue mejor y deja ver antes sus resultados.</p></div></div>
+      <div class="apertura"><span class="rom">II</span><div><div class="kicker">Lo que te conviene cuidar</div><h2>${d.objetivos.length > 1 ? `${d.objetivos.length === 2 ? 'Dos' : 'Tres'} prioridades,<br>${d.elegidas ? 'elegidas por ti' : 'elegidas para ti'}` : (d.elegidas ? 'Una prioridad,<br>elegida por ti' : 'Una prioridad,<br>elegida para ti')}</h2><p class="lead">${d.elegidas ? 'Las que tú has elegido tratar primero. ' : ''}No porque el resto no importe, sino porque una rutina enfocada se sigue mejor y deja ver antes sus resultados.</p></div></div>
       ${d.objetivos.map((o, i) => `
       <article style="display:grid;grid-template-columns:22mm 1fr;gap:0 6mm;padding:5mm 0;border-top:.25mm solid var(--tinta)">
         <div class="serif" style="font-size:30pt;font-weight:300;color:var(--acento);line-height:1">0${i + 1}</div>
@@ -361,7 +363,7 @@ export function htmlAtlas(d0: AtlasDatos, nivelClave: string, foto: string | nul
         ${p.nota ? `<div><dt class="et" style="display:inline;margin-right:1.5mm">Nota de Hugo</dt><dd style="display:inline"><b>${String(p.nota.nota).replace('.', ',')}/10</b> para ${esc(PROBLEMA_WEB[p.nota.problema] ?? p.nota.problema.replace(/-/g, ' '))}</dd></div>` : ''}
         ${p.empate.length ? `<div><dt class="et" style="display:inline;margin-right:1.5mm">Igual de bueno</dt><dd style="display:inline">${p.empate.slice(0, 2).map((e) => `${esc(e.marca)} ${esc(e.nombre)}${e.precio != null ? ` (${eur(e.precio)})` : ''}`).join(' · ')}</dd></div>` : ''}
       </dl>
-      ${p.url ? `<p style="margin-top:1.6mm;font-size:7.6pt"><a class="enlace" href="${url(p.url)}">INCI y análisis completo →</a></p>` : ''}
+      ${p.url ? `<p style="margin-top:1.6mm;font-size:7.6pt"><a class="enlace" href="${url(p.url)}">INCI y análisis completo →</a>${p.comparar ? ` &nbsp;·&nbsp; <a class="enlace" href="${url(p.comparar)}">Compáralo con lo que usas →</a>` : ''}</p>` : ''}
     </div></article>`
   for (let i = 0; i < N.productos.length; i += 4) {
     P.push(pagina('Tus productos', `${i === 0 ? `<div class="kicker">Tus productos</div><h2 style="margin:2mm 0 3mm">Lo que vas a usar</h2>

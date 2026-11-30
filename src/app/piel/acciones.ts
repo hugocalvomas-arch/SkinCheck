@@ -1,5 +1,6 @@
 'use server'
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { supabaseServer } from '@/lib/supabase/server'
@@ -40,26 +41,18 @@ export async function estadoPago(sesion: string): Promise<{ pagado: boolean; que
   return { pagado: true, quedan: Math.max(0, INTENTOS_POR_PAGO - Number(data ?? 0)) }
 }
 
-export async function analizarOnline(sesion: string, respuestas: Respuestas, foto: string, acepta: boolean) {
+// Hugo, 30/11: primero la foto y, según la puntuación, unas preguntas u otras. Por eso son dos pasos:
+// 1) fotoOnline analiza la foto y la devuelve firmada; 2) rutinaOnline recibe las respuestas y la foto firmada.
+// No se guarda nada entre los dos: la firma impide que el navegador cambie las notas de la foto.
+const SECRETO = () => process.env.FIRMA_ONLINE || process.env.STRIPE_SECRET_KEY || process.env.PERFECTCORP_API_KEY || 'prueba-local'
+const firmar = (sesion: string, a: unknown) => createHmac('sha256', SECRETO()).update(sesion + '|' + JSON.stringify(a)).digest('hex')
+
+/** Paso 1: comprueba el pago, gasta un intento y analiza la foto. */
+export async function fotoOnline(sesion: string, foto: string, acepta: boolean, edadTramo: string) {
   // Embarazo y tratamientos médicos son datos de salud (art. 9 RGPD): sin permiso expreso no se trata nada
   if (acepta !== true) return { error: 'Necesitamos tu permiso para analizar la foto.' }
+  if (edadTramo === '-14') return { error: 'Con menos de 14 años no damos rutina.' }
   if (!foto || foto.length > 6_000_000) return { error: 'La foto no es válida o es demasiado grande. Vuelve a hacerla.' }
-  // Solo respuestas de preguntas visibles y con opciones que existen (nada de texto libre)
-  const limpias = limpiarOnline(respuestas ?? {})
-  if (!limpias) return { error: 'Faltan preguntas por contestar. Vuelve atrás y revísalas.' }
-  if (limpias.edad === '-14') return { error: 'Con menos de 14 años no damos rutina.' }
-  const r: Respuestas = {
-    ...limpias,
-    // «No lo sé» = sin fototipo; tratamiento en consulta solo si lo hubo
-    fototipo: limpias.fototipo && limpias.fototipo !== 'nd' ? limpias.fototipo : undefined,
-    procedimiento: limpias.procedimiento && limpias.procedimiento !== 'no' ? limpias.procedimiento : undefined,
-    lactancia: limpias.embarazo === 'lactancia' ? 'si' : 'no',
-    retinoide_exp: limpias.retinoide_exp ?? 'nunca',
-    piel: 'normal',   // lo decide la foto (conFoto)
-    kiosko: false,
-    consentimiento: registroConsentimiento(true, 'online'),
-  }
-
   let a: ResultadoFoto
   if (esPrueba(sesion)) {
     // Prueba en local: la foto de ejemplo ya analizada (sin pagar y sin gastar unidades); el test y el motor son los de verdad
@@ -75,6 +68,28 @@ export async function analizarOnline(sesion: string, respuestas: Respuestas, fot
     const x = await analizarFoto(foto)
     if ('error' in x) return { error: x.error, quedan: Math.max(0, INTENTOS_POR_PAGO - usos) }
     a = x
+  }
+  return { foto: a, firma: firmar(sesion, a), prueba: esPrueba(sesion) }
+}
+
+/** Paso 2: con las respuestas del test (que dependen de la foto), la rutina, la lectura y el informe. */
+export async function rutinaOnline(sesion: string, respuestas: Respuestas, a: ResultadoFoto, firma: string) {
+  const esperada = Buffer.from(firmar(sesion, a)), dada = Buffer.from(String(firma ?? ''))
+  if (esperada.length !== dada.length || !timingSafeEqual(esperada, dada)) return { error: 'El análisis no es válido. Vuelve a empezar desde el enlace de tu pago.' }
+  // Solo respuestas de preguntas visibles y con opciones que existen (nada de texto libre)
+  const limpias = limpiarOnline(respuestas ?? {}, a.ui)
+  if (!limpias) return { error: 'Faltan preguntas por contestar. Vuelve atrás y revísalas.' }
+  if (limpias.edad === '-14') return { error: 'Con menos de 14 años no damos rutina.' }
+  const r: Respuestas = {
+    ...limpias,
+    // «No lo sé» = sin fototipo; tratamiento en consulta solo si lo hubo
+    fototipo: limpias.fototipo && limpias.fototipo !== 'nd' ? limpias.fototipo : undefined,
+    procedimiento: limpias.procedimiento && limpias.procedimiento !== 'no' ? limpias.procedimiento : undefined,
+    lactancia: limpias.embarazo === 'lactancia' ? 'si' : 'no',
+    retinoide_exp: limpias.retinoide_exp ?? 'nunca',
+    piel: 'normal',   // lo decide la foto (conFoto)
+    kiosko: false,
+    consentimiento: registroConsentimiento(true, 'online'),
   }
   return { ...resultadoOnline(r, a), prueba: esPrueba(sesion) }
 }
