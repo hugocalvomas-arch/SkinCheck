@@ -1,6 +1,6 @@
 // Análisis de la foto con Perfect Corp (YouCam AI API v2). Cambiar de proveedor = cambiar este archivo.
 // La foto se envía al proveedor y no se guarda en SkinRead. Perfect Corp devuelve puntuaciones
-// y enlaces a imágenes (cara con zonas marcadas y simulación del "después") que caducan en unas 2 horas.
+// y enlaces a imágenes (cara con zonas marcadas) que caducan en unas 2 horas.
 
 export type Puntuaciones = Record<string, number> // aspecto -> 0..100 (más alto = más marcado)
 
@@ -34,14 +34,10 @@ export const NOMBRE_ASPECTO: Record<string, string> = {
   firmeza: 'Firmeza', textura: 'Textura', rojez: 'Rojeces', hidratacion: 'Hidratación', ojeras: 'Ojeras',
 }
 
-// aspecto -> clave de Perfect Corp en el análisis (SD) y en la simulación
+// aspecto -> clave de Perfect Corp en el análisis (SD)
 const ANALISIS: Record<string, string> = {
   acne: 'acne', poros: 'pore', brillo: 'oiliness', manchas: 'age_spot', tono: 'radiance', arrugas: 'wrinkle',
   firmeza: 'firmness', textura: 'texture', rojez: 'redness', hidratacion: 'moisture', ojeras: 'dark_circle_v2',
-}
-const SIMULACION: Record<string, string> = {
-  acne: 'acne', poros: 'pores', brillo: 'oiliness', manchas: 'spots', tono: 'radiance', arrugas: 'wrinkle',
-  textura: 'texture', rojez: 'redness', ojeras: 'dark_circle',
 }
 
 /**
@@ -181,21 +177,8 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
     if (!Object.keys(ui).length) return { error: 'El servicio de análisis ha respondido en un formato inesperado. Sigue sin foto.' }
     const puntuaciones: Puntuaciones = Object.fromEntries(Object.entries(ui).map(([a, s]) => [a, Math.max(0, Math.min(100, 100 - s))]))
 
-    // 2. Simulación del "después": los 4 aspectos más marcados que se pueden simular (4 unidades)
-    let despues: string | undefined
-    const top = Object.entries(puntuaciones).filter(([a, v]) => SIMULACION[a] && v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4)
-    if (top.length) {
-      try {
-        const cuerpo: Record<string, unknown> = { src_file_id: fileId }
-        for (const [a, v] of top) cuerpo[SIMULACION[a]] = Math.round(Math.min(0.8, Math.max(0.3, v / 100 + 0.2)) * 100) / 100
-        const ts = await api('/s2s/v2.0/task/skin-simulation', { method: 'POST', body: cuerpo })
-        const ds = await esperarTarea(api, `/s2s/v2.0/task/skin-simulation/${ts.data.task_id}`)
-        console.log('[perfectcorp] simulacion', JSON.stringify(forma(ds)))
-        despues = leerPuntuaciones(ds).urls[0]
-      } catch (e) {
-        console.error('[perfectcorp] simulacion fallida', (e as Error).message) // el análisis sigue valiendo sin simulación
-      }
-    }
+    // Sin simulación del "después": Hugo la quitó (30/11). Ahorra 4-6 unidades por análisis y el riesgo de enseñar un resultado inventado.
+    const despues: string | undefined = undefined
 
     return {
       puntuaciones,

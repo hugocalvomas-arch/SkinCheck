@@ -591,7 +591,7 @@ function PasoLlevar({ res, rut, foto, farmacia, nivel, emailActivo }: { res: any
           {qr ? <img src={qr} alt="Código QR con tu rutina" className="w-36 h-36 rounded-[var(--radius-input)] border border-[var(--k-line)] r-chip" /> : <button onClick={generarQr} className="boton-sec">Ver código</button>}
         </div>
       </section>
-      <p className="text-sm text-[var(--k-muted)] m-0">Análisis cosmético orientativo, no un diagnóstico médico. La simulación está generada con IA y no es una promesa de resultado.</p>
+      <p className="text-sm text-[var(--k-muted)] m-0">Análisis cosmético orientativo, no un diagnóstico médico.</p>
     </div>
   )
 }
