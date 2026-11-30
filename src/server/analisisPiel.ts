@@ -256,3 +256,33 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
     return { error: mensaje(codigo) }
   }
 }
+
+/**
+ * Calibración del antes y después (solo administración, Hugo 30/11): la misma foto y los mismos aspectos
+ * a varias fuerzas, para elegir a ojo la que queda natural. Cada fuerza es una simulación: 4 unidades.
+ */
+export async function simularFuerzas(jpegBase64: string, aspectos: string[], fuerzas: number[]): Promise<{ fuerza: number; url?: string; error?: string }[] | { error: string }> {
+  const clave = process.env.PERFECTCORP_API_KEY
+  if (!clave) return { error: 'Falta la clave de Perfect Corp en este entorno.' }
+  const claves = aspectos.map((a) => SIMULACION[a]).filter(Boolean)
+  if (!claves.length || !fuerzas.length || fuerzas.length > 4) return { error: 'Elige al menos un aspecto y de 1 a 4 fuerzas.' }
+  const api = cliente(clave)
+  try {
+    const fileId = await subir(api, Buffer.from(jpegBase64, 'base64'))
+    return await Promise.all(fuerzas.map(async (fuerza) => {
+      try {
+        const cuerpo: Record<string, unknown> = { src_file_id: fileId }
+        for (const k of claves) cuerpo[k] = fuerza
+        const ts = await api('/s2s/v2.0/task/skin-simulation', { method: 'POST', body: cuerpo })
+        const ds = await esperarTarea(api, `/s2s/v2.0/task/skin-simulation/${ts.data.task_id}`)
+        return { fuerza, url: leerPuntuaciones(ds).urls[0] }
+      } catch (e) {
+        return { fuerza, error: mensaje(e instanceof ErrorProveedor ? e.codigo : (e as Error).message) }
+      }
+    }))
+  } catch (e) {
+    return { error: mensaje(e instanceof ErrorProveedor ? e.codigo : (e as Error).message) }
+  }
+}
+
+export const ASPECTOS_SIMULABLES = Object.keys(SIMULACION)
