@@ -620,6 +620,9 @@ const DE_DIA = /morning|\bday\b|\bdia\b|de jour/;
 const NO_HIDRATANTE = /vaselina pura|petrolatum puro|\bserum\b|\bsarum\b|tonico|toner|essence|esencia|ampoule|ampolla|callosidades|mascarilla|\bmask\b/;
 const PIEL_OK = {seca: ["seca", "normal a seca", "todas"], normal: ["normal a seca", "normal a grasa", "todas"], mixta: ["normal a grasa", "grasa o mixta", "todas"], grasa: ["grasa o mixta", "normal a grasa", "todas"]};
 
+/* Hugo (30/11): «dato desconocido no significa dosis eficaz». En la cobertura, un activo de tratamiento cuenta entero solo con la dosis declarada;
+   probable por su posición en la lista, 0,6; sin dosis conocida, 0,3 (lo mismo que en dosisDe). Los de soporte (hidratantes, barrera) no dependen de la dosis. */
+const fDosis = (p, k) => { const e = estado(p)[k]; return !e ? 0 : e.estado === "declarada" ? 1 : e.estado === "probable" ? .6 : .3; };
 function dosisDe(p, k, rango, c, ep){
   if(ep && ep.activo === k && !(estado(p)[k] && estado(p)[k].estado === "declarada")) return {ok: 1, txt: ep.control === false ? "dosis no publicada por la marca; hay estudios con este producto, sin grupo de comparación concluyente" : "dosis no publicada por la marca; la eficacia está estudiada en este producto, en ensayos del fabricante", tipo: ep.control === false ? "estudiada_sc" : "estudiada"};
   const e = estado(p)[k];
@@ -968,7 +971,7 @@ function candidatos(h, ctx){
     const tx = {ligera: ["gel", "gel-crema", "fluido", "locion"], media: ["gel-crema", "locion", "crema", "fluido"], rica: ["crema", "balsamo"]}[r.textura];
     const pref = tx && ["H", "S"].includes(h.slot) && tx.includes(p.textura) ? .08 : 0;
     // Paso 2: el producto se puntúa entero: lo demás que cubre de lo que esta piel necesita (sin contar el limpiador, que se aclara) y la calidad de su fórmula
-    if(ctx.ing && h.slot !== "L"){ let cob = 0; for(const x of ctx.ing.ranking){ if(x.k === activo || !x.puntos || !aDosis(p, x.k)) continue; cob += x.puntos / ctx.ing.max * (x.clase === "tratamiento" ? 1 : .5); }
+    if(ctx.ing && h.slot !== "L"){ let cob = 0; for(const x of ctx.ing.ranking){ if(x.k === activo || !x.puntos || !aDosis(p, x.k)) continue; cob += x.puntos / ctx.ing.max * (x.clase === "tratamiento" ? fDosis(p, x.k) : .5); }
       desglose.cobertura = Math.round(PESO_PRODUCTO.cobertura * Math.min(1, cob) * (h.slot === "S" ? .5 : 1) * 100) / 100; base += desglose.cobertura; }   // en el solar manda la protección: lo que lleva de más cuenta la mitad (ciclo 3, diversidad)
     // R35 (Hugo): con manchas <60, el sérum de mañana que además lleva vitamina C, azelaico, tranexámico o thiamidol a dosis cubre ese paso dentro del mismo producto (fichas verificadas, 25/11)
     if(/^serum/.test(h.slot) && /AM/.test(h.turno || (h.deseo || {}).turno || "") && ((ctx.r.notas_foto || {}).manchas ?? 100) < 60
