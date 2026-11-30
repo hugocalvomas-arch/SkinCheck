@@ -173,7 +173,6 @@ export default function Inicio() {
           <span>© SkinRead</span>
           <Link href="/piel/privacidad" className="hover:text-tinta">Privacidad</Link>
           <Link href="/aviso-legal" className="hover:text-tinta">Aviso legal</Link>
-          <Link href="/" className="hover:text-tinta sm:ml-auto">¿Tienes una farmacia? SkinRead para farmacias</Link>
         </div>
       </footer>
     </div>
