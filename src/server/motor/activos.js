@@ -43,6 +43,9 @@ const A = {
   escualano: [["squalane"], "media", "escualano"],
   ectoina: [["ectoin"], "media", "ectoina"],
   zinc: [["zinc pca", "zinc gluconate"], "media", "zinc"],
+  // Hito 2, propuesta 23 (Hugo, 30/11): el regaliz son dos activos distintos y solo cuentan identificados en el INCI
+  licochalcona: [["glycyrrhiza inflata", "licochalcone"], "muy_baja", "licochalcona A (regaliz)"],
+  glabridina: [["glabridin", "glycyrrhiza glabra root extract", "glycyrrhiza glabra (licorice) root extract"], "muy_baja", "glabridina (regaliz)"],
   perfume: [["parfum", "fragrance", "methyldihydrojasmonate"], "-", "perfume"],   // decisión 1 (Hugo, 30/11): el Methyldihydrojasmonate (hedione) es un perfumante
   alcohol: [["alcohol denat", "sd alcohol"], "-", "alcohol"],
   mentol: [["menthol", "camphor"], "-", "mentol o alcanfor"],

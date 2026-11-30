@@ -168,6 +168,10 @@ function condiciones(r, P){
   // sin ningún exfoliante: piel irritada, granitos alrededor de la boca, zonas secas con picor, escamas grasas, corticoide, tratamiento con receta
   c.sin_exfoliar = c.barrera || c.receta || ["P26", "P27", "P25", "P30", "P11"].some(x => P.includes(x)) || tiene(r, "rojez", "corticoide");
   if(c.sin_exfoliar) v(["pha", "azelaico"], "Ahora mismo, sin exfoliantes ni activos que puedan escocer.");
+  // Hito 2, propuesta 3 (Hugo, 30/11): la urea se veta por concentración, no siempre. Con rojez de la foto o piel que reacciona «a veces», la urea
+  // declarada por debajo del 5 % (o tras la línea del 1 %) no se veta: resta. Con piel que reacciona siempre o rojez fija declarada, el veto sigue entero.
+  // Si el % no se conoce, se veta: dato desconocido no es dosis baja.
+  if(r.reactiva !== "siempre" && !c.rojez) Object.defineProperty(veto, "_ureaBaja", {value: true, enumerable: false});
   return {c, veto};
 }
 
@@ -695,6 +699,13 @@ function rangoPara(k, deseo, r){
   if(k === "niacinamida") return deseo && deseo.k === "sebo" ? R.niacinamida.sebo : R.niacinamida.resto;
   return {vitc_pura: R.vitc_pura, vitc_derivados: R.vitc_derivados, retinol: R.retinol, retinal: R.retinal, bakuchiol: R.bakuchiol, glicolico: R.glicolico, lactico: R.lactico, salicilico: R.salicilico, azelaico: R.azelaico, tranexamico: R.tranexamico, thiamidol: R.thiamidol}[k] || null;
 }
+const ureaBaja = p => { const e = estado(p).urea; return !!e && ((e.estado === "declarada" && e.pct < 5) || e.estado === "tras_linea"); };
+/* Hito 2, propuesta 9 (Hugo, 30/11): alérgenos de fragancia con piel que reacciona. Los «establecidos en humanos» de más peso según la opinión del SCCS
+   (SCCS/1459/11, 2012). Presencia sin reactividad: no cambia nada. Alergia conocida a un ingrediente: pendiente de una pregunta en el iPad. */
+const ALERGENOS_FUERTES = ["isoeugenol", "cinnamal", "cinnamyl alcohol", "hydroxycitronellal", "citral", "coumarin", "eugenol", "farnesol", "geraniol", "evernia", "amyl cinnamal", "benzyl cinnamate"];
+const alergenosFuertes = p => (p.inci_completo || []).map(n).filter(x => ALERGENOS_FUERTES.some(a => x === a || x.startsWith(a + " ") || x.includes("(" + a + ")"))).length;
+/* Hito 2, propuesta 12: matriz de embarazo y lactancia por activo. */
+const EMB = require("./embarazo-lactancia.json").activos;
 function vetado(p, veto, slot){
   const inci = (p.inci_completo || []).map(n);
   if(p.estado_legal && p.estado_legal !== "cosmetico") return "no es un cosmético";
@@ -710,6 +721,7 @@ function vetado(p, veto, slot){
   if(CUERPO.test(" " + n(p.producto) + " ") && !/facial|rostro|face|cara/.test(n(p.producto))) return "no es de cara";
   if(/intim|pliegue|zonas con pelo|cuero cabelludo|shampoo|champu/.test(n(p.producto))) return "no es de cara";   // ficha: geles íntimos o de pliegues y champús (ciclos, 24/11)
   for(const k of Object.keys(veto)){
+    if(k === "urea" && veto._ureaBaja && ureaBaja(p)) continue;
     if(k === "perfume"){ if(perfumado(p)) return "lleva perfume"; if(lleva(p, "aceite_esencial")) return "lleva aceites esenciales, que perfuman (" + aceitesEsenciales(p).slice(0, 2).join(", ") + ")"; continue; }
     if(k === "alcohol"){ if(p.alcohol_denat === true || lleva(p, "alcohol")) return "lleva alcohol"; continue; }
     if(lleva(p, k)) return "lleva " + nombre(k);
@@ -854,9 +866,12 @@ function candidatos(h, ctx){
       // piel que reacciona a menudo (Hugo, 25/11, pregunta 4): retinoide solo en una fórmula que también calme o repare (bisabolol, pantenol, ceramidas, niacinamida, centella, ectoína)
       if(RETINOIDES.includes(k) && r.reactiva === "siempre" && !["bisabolol", "pantenol", "ceramidas", "niacinamida", "centella", "ectoina"].some(x => lleva(p, x))) continue;
       if(h.deseo.k === "retinoide" && LIM(r).retinoide && (k !== LIM(r).retinoide.activo || !cumpleTopeRet(p, LIM(r).retinoide))) continue;   // tope de la regla P-03: solo retinal con % declarado ≤0,05
-      activo = k; base = 1 + dosis.ok + (ep ? (ep.control === false ? .1 : .2) : dosis.tipo === "estudiada" ? .2 : 0); cubre.push(h.deseo.f);
+      activo = k; base = (c.embarazo && h.slot === "serum1" && (EMB[k] || {}).embarazo === "sin_datos" ? 0 : 1) + dosis.ok + (ep ? (ep.control === false ? .1 : .2) : dosis.tipo === "estudiada" ? .2 : 0); cubre.push(h.deseo.f);
       // Paso 1: lo que esta piel necesita de este ingrediente (tabla ingrediente × aspecto)
-      if(ctx.ing){ const x = ctx.ing.ranking.find(y => y.k === k); desglose.ingrediente = Math.round(PESO_PRODUCTO.ingrediente * (x ? x.puntos : 0) / ctx.ing.max * 100) / 100; base += desglose.ingrediente; }
+      if(ctx.ing){ const x = ctx.ing.ranking.find(y => y.k === k); let pts = x ? x.puntos : 0;
+        // Hito 2, propuesta 20: la evidencia del azelaico en la rojez es del medicamento al 15-20 %; por debajo, o sin % declarado, cuenta la mitad para la rojez
+        if(x && k === "azelaico" && x.bruto > 0 && !((estado(p).azelaico || {}).pct >= 15)){ const ro = (x.porque.find(q => q.aspecto === "rojez") || {}).aporte || 0; pts = Math.max(0, pts - .5 * ro * x.puntos / x.bruto); }
+        desglose.ingrediente = Math.round(PESO_PRODUCTO.ingrediente * pts / ctx.ing.max * 100) / 100; base += desglose.ingrediente; }
       // vía Leve: el retinoide va a concentración baja (retinal hasta 0,05 %, retinol por debajo de 0,3 %)
       if(h.deseo.leve && RETINOIDES.includes(k)){ const pc = (estado(p)[k] || {}).pct; if((k === "retinal" && !(pc <= 0.05)) || (k === "retinol" && !(pc < 0.3))) continue; }
       // piel reactiva o con rojez: niacinamida baja, hasta el 4 % (revisión previa de Hugo)
@@ -866,7 +881,8 @@ function candidatos(h, ctx){
       // Vitamina C (Hugo, 24/11): la pura es la de referencia; entre los derivados, el 3-O-etil ascórbico es el que mejor funciona
       if(k === "vitc_pura") base += .15;
       if(["vitc_pura", "vitc_derivados"].includes(k) && ["pha", "glicolico", "lactico", "mandelico"].some(x => lleva(p, x))) base -= .3;   // una vitamina C que además exfolia suma ácido a la rutina
-      if(k === "vitc_derivados") base += (p.inci_completo || []).some(i => /ethyl ascorbic/.test(n(i))) ? .1 : -.1;
+      // Hito 2, propuesta 22: un nivel por derivado. 3-O-etil ascórbico, el mejor estudiado; el palmitato y el MAP no suben el ascórbico de la piel (Pinnell 2001)
+      if(k === "vitc_derivados"){ const ii = (p.inci_completo || []).map(n); base += ii.some(i => /ethyl ascorbic/.test(i)) ? .1 : ii.some(i => /ascorbyl glucoside|sodium ascorbyl phosphate|tetrahexyldecyl ascorbate/.test(i)) ? -.1 : -.25; }
       if(ep) pegas.push("la eficacia está estudiada en el producto acabado");
       if(h.deseo.turno === "AM" && RETINOIDES.some(x => lleva(p, x))) continue;        // retinoides, solo de noche
       // un solo activo fuerte por producto y por turno: el sérum no trae otro ácido o retinoide a dosis
@@ -980,7 +996,13 @@ function candidatos(h, ctx){
     base += p._preferencia || 0;   // SkinRead: lo que la farmacia tiene en stock va antes que lo que tendría que pedir
     for(const [k, w] of Object.entries(r.bonus_activos || {})) if(lleva(p, k)) base += w;   // SkinRead: puntos de las reglas de la foto (reglas-foto.json)
     // lo que resta sin vetar
-    if(c.reactiva_a_veces && fragante(p)) base -= /^serum/.test(h.slot) && perfumeTraza(p) ? .1 : .3;   // Hugo (30/11): perfume en traza en el sérum, resta poco
+    if(c.reactiva_a_veces && fragante(p)) base -= /^serum/.test(h.slot) && perfumeTraza(p) ? .1 : .3;
+    // Hito 2, propuesta 9: con piel que reacciona (a veces o siempre), los alérgenos de fragancia de más peso restan aparte del perfume
+    if(h.slot !== "L" && ["a_veces", "siempre"].includes(r.reactiva) && alergenosFuertes(p)) base -= .2;
+    // Hito 2, propuesta 7: sin vetar por la foto, el glicólico o láctico sin aclarado resta con reactividad declarada (la rojez <50 ya los veta)
+    if(h.slot !== "L" && ["a_veces", "siempre"].includes(r.reactiva) && ["glicolico", "lactico"].some(k => aDosis(p, k))) base -= .5;
+    // Hito 2, propuesta 3: urea baja que pasa el veto por concentración: resta
+    if(h.slot !== "L" && veto.urea && lleva(p, "urea")) base -= .3;   // Hugo (30/11): perfume en traza en el sérum, resta poco
     if((c.piel === "seca" || c.sequedad_activa) && (p.alcohol_denat === true)) base -= .25;
     if(p.fragancia === false) base += .05;
     base += (p.transparencia || 0) / 100 + (p.evidencia_producto || 0) / 100;

@@ -1,6 +1,6 @@
 {
  "version": "1.0.0",
- "fecha": "2026-11-24",
+ "fecha": "2026-11-30",
  "referencia_sana": 88,
  "exponente": 1.5,
  "banda_duda": 3,
@@ -349,13 +349,12 @@
    "nombre": "Ácido hialurónico",
    "clase": "soporte",
    "pesos": {
-    "hidratacion": 2,
-    "arrugas": 0.5
+    "hidratacion": 2
    },
    "porque": {
-    "hidratacion": "Humectante; efecto inmediato y temporal.",
-    "arrugas": "Rellena la arruga fina por hidratación, de forma temporal."
-   }
+    "hidratacion": "Humectante; efecto inmediato y temporal."
+   },
+   "nota_hito2": "Propuesta 14 (Hugo, 30/11): todo el hialurónico cuenta para la hidratación (nivel B, Pavicic 2011). Las arrugas (nivel C, solo 50-130 kDa) no cuentan: el INCI no dice el peso molecular y ninguna ficha lo declara."
   },
   "glicerina": {
    "nombre": "Glicerina",
@@ -445,6 +444,28 @@
    "porque": {
     "ojeras": "Vasoconstrictor; mejora leve de la ojera vascular y la bolsa."
    }
+  },
+  "licochalcona": {
+   "nombre": "Licochalcona A (regaliz)",
+   "clase": "soporte",
+   "pesos": {
+    "rojez": 1
+   },
+   "porque": {
+    "rojez": "Calmante de la rojez de la piel seca o sensible (Augustin 2019). Evidencia C."
+   },
+   "nota_hito2": "Propuesta 23 (Hugo, 30/11): solo con el extracto de Glycyrrhiza inflata o la licochalcona en el INCI."
+  },
+  "glabridina": {
+   "nombre": "Glabridina (regaliz)",
+   "clase": "soporte",
+   "pesos": {
+    "manchas": 1
+   },
+   "porque": {
+    "manchas": "Algo de eficacia en manchas en extractos de regaliz (Hollinger 2018). Evidencia C."
+   },
+   "nota_hito2": "Propuesta 23 (Hugo, 30/11): solo con glabridina o extracto de raíz de Glycyrrhiza glabra en el INCI; el glicirricinato no cuenta."
   }
  },
  "penalizaciones": [
