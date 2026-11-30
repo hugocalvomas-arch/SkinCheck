@@ -162,6 +162,9 @@ function forma(x: any, prof = 0): any {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+/** Intensidad mínima (100 − nota) para simular un aspecto, y fuerza máxima de la simulación */
+const SIM_MIN = 25, SIM_MAX = 0.5
+
 export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | { error: string }> {
   const clave = process.env.PERFECTCORP_API_KEY
   if (!clave) return { error: 'El análisis con foto aún no está activado (falta la clave del proveedor). Sigue sin foto.' }
@@ -183,11 +186,14 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
 
     // 2. Simulación del "después": los 4 aspectos más marcados que se pueden simular (4 unidades)
     let despues: string | undefined
-    const top = Object.entries(puntuaciones).filter(([a, v]) => SIMULACION[a] && v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4)
+    // Solo lo que está marcado de verdad (nota de 75 o menos) y con una fuerza proporcional. Antes se simulaban siempre
+    // 4 aspectos con un mínimo de 0,3: en una piel sana la cara salía planchada, con aspecto de filtro (prueba de Hugo, 30/11).
+    // Sin nada marcado no hay simulación: el paso del antes y el después no sale y se ahorran 4 unidades.
+    const top = Object.entries(puntuaciones).filter(([a, v]) => SIMULACION[a] && v >= SIM_MIN).sort((a, b) => b[1] - a[1]).slice(0, 4)
     if (top.length) {
       try {
         const cuerpo: Record<string, unknown> = { src_file_id: fileId }
-        for (const [a, v] of top) cuerpo[SIMULACION[a]] = Math.round(Math.min(0.8, Math.max(0.3, v / 100 + 0.2)) * 100) / 100
+        for (const [a, v] of top) cuerpo[SIMULACION[a]] = Math.round(Math.min(SIM_MAX, v / 100) * 100) / 100
         const ts = await api('/s2s/v2.0/task/skin-simulation', { method: 'POST', body: cuerpo })
         const ds = await esperarTarea(api, `/s2s/v2.0/task/skin-simulation/${ts.data.task_id}`)
         console.log('[perfectcorp] simulacion', JSON.stringify(forma(ds)))
