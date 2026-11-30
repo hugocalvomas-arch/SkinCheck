@@ -2,11 +2,12 @@
 /* eslint-disable @next/next/no-img-element, @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
-import { ArrowLeft, ArrowRight, ArrowsLeftRight, CalendarCheck, Check, Clock, Drop, EnvelopeSimple, Eye, Flask, HandSoap, Moon, Sun, Umbrella } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, ArrowsLeftRight, CalendarCheck, Check, Clock, Drop, EnvelopeSimple, Eye, FilePdf, Flask, HandSoap, Moon, Sun, Umbrella } from '@phosphor-icons/react'
 import { aTrabajar, nivelPiel } from '@/lib/escalaPiel'
 import { AVISO_EMAIL } from '@/lib/privacidad'
 import { enviarInformeEmail } from './actions'
 import { textosConsulta } from './consultas'
+import { informeOnline } from '@/app/piel/acciones'
 
 // Resultado en el iPad como un recorrido con «Siguiente»: primero la piel (foto y medidas),
 // luego los ingredientes y por qué, luego los productos, y al final cómo llevárselo.
@@ -28,7 +29,8 @@ const ETIQUETA: Record<Clave, string> = { evolucion: 'Tu evolución', piel: 'Tu 
 const SIGUIENTE: Record<Clave, string> = { evolucion: 'Ver tu piel hoy', piel: 'Ver tus ingredientes', ingredientes: 'Ver tus productos', productos: 'Ver tu semana', semana: 'Ver tu antes y después', futuro: 'Llévatela', llevar: 'Terminar' }
 type Nivel = 'basica' | 'media' | 'completa'
 
-export function Informe({ res, foto, farmacia, emailActivo = true, onFin, simulacion }: { res: any; foto: string | null; farmacia: string; emailActivo?: boolean; onFin: () => void; simulacion?: { antes: string; despues: string } }) {
+/** `online`: web para consumidora (sin farmacia ni mostrador); el último paso es descargar el informe. */
+export function Informe({ res, foto, farmacia, emailActivo = true, onFin, simulacion, online }: { res: any; foto: string | null; farmacia: string; emailActivo?: boolean; onFin: () => void; simulacion?: { antes: string; despues: string }; online?: { sesion: string } }) {
   const R = res.rutinas
   const F = res.foto
   const [k, setK] = useState(0)
@@ -48,6 +50,8 @@ export function Informe({ res, foto, farmacia, emailActivo = true, onFin, simula
   const sim = simulacion ?? (foto && F?.imagenes?.despues ? { antes: foto, despues: F.imagenes.despues } : null)
   const pasos: Clave[] = [...(res.anterior && F ? ['evolucion' as const] : []), 'piel', 'ingredientes', 'productos', 'semana', ...(sim ? ['futuro' as const] : []), 'llevar']
   const actual = pasos[k]
+  const etiqueta = (c: Clave) => (online && c === 'llevar' ? 'Tu informe' : ETIQUETA[c])
+  const siguiente = (c: Clave) => (online && SIGUIENTE[c] === 'Llévatela' ? 'Ver tu informe' : SIGUIENTE[c])
   const ir = (n: number) => {
     if (n < 0) return
     if (n >= pasos.length) return onFin()
@@ -63,22 +67,23 @@ export function Informe({ res, foto, farmacia, emailActivo = true, onFin, simula
   return (
     <div ref={arriba} className="w-full flex flex-col scroll-mt-16">
       <EstilosRecorrido />
-      <Progreso pasos={pasos} k={k} onIr={ir} />
+      <Progreso pasos={pasos} k={k} onIr={ir} etiqueta={etiqueta} />
       <div key={actual + nivel} className="flex-1 w-full max-w-6xl mx-auto px-6 md:px-10 pt-6 pb-10 r-paso" style={{ ['--dir' as any]: dir }}>
         {actual === 'evolucion' && <Evolucion anterior={res.anterior} F={F} foto={foto} />}
         {actual === 'piel' && <PasoPiel F={F} foto={foto} objetivos={res.lectura?.objetivos ?? []} />}
-        {actual === 'ingredientes' && <PasoIngredientes R={R} lectura={res.lectura} nivel={nivel} conProducto={conProducto} />}
-        {actual === 'productos' && <PasoProductos R={R} nivel={nivel} onNivel={setNivel} ingredientes={res.lectura?.ingredientes ?? []} />}
+        {actual === 'ingredientes' && <PasoIngredientes R={R} lectura={res.lectura} nivel={nivel} conProducto={conProducto} online={!!online} />}
+        {actual === 'productos' && <PasoProductos R={R} nivel={nivel} onNivel={setNivel} ingredientes={res.lectura?.ingredientes ?? []} online={!!online} />}
         {actual === 'semana' && <PasoSemana rut={rut} />}
         {actual === 'futuro' && sim && <PasoFuturo sim={sim} objetivos={res.lectura?.objetivos ?? []} />}
-        {actual === 'llevar' && <PasoLlevar res={res} rut={rut} foto={foto} farmacia={farmacia} nivel={nivel} emailActivo={emailActivo} />}
+        {actual === 'llevar' && online && <PasoOnline res={res} rut={rut} foto={foto} nivel={nivel} sesion={online.sesion} />}
+        {actual === 'llevar' && !online && <PasoLlevar res={res} rut={rut} foto={foto} farmacia={farmacia} nivel={nivel} emailActivo={emailActivo} />}
       </div>
       <footer className="sticky bottom-0 z-10 border-t border-[var(--k-line)] bg-papel/95 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-6 md:px-10 h-24 flex items-center gap-4">
           {k > 0 ? <button onClick={() => ir(k - 1)} className="boton-sec"><ArrowLeft size={20} /> Atrás</button> : <span />}
           <span className="ml-auto hidden sm:block text-[var(--k-muted)] num">{k + 1} de {pasos.length}</span>
           <button onClick={() => ir(k + 1)} className={`boton ${k < pasos.length - 1 ? 'r-latir' : ''}`} key={actual}>
-            {SIGUIENTE[actual]} {k < pasos.length - 1 ? <ArrowRight size={20} weight="bold" /> : <Check size={20} weight="bold" />}
+            {siguiente(actual)} {k < pasos.length - 1 ? <ArrowRight size={20} weight="bold" /> : <Check size={20} weight="bold" />}
           </button>
         </div>
       </footer>
@@ -88,7 +93,7 @@ export function Informe({ res, foto, farmacia, emailActivo = true, onFin, simula
 
 /* ---------- Barra de progreso ---------- */
 
-function Progreso({ pasos, k, onIr }: { pasos: Clave[]; k: number; onIr: (n: number) => void }) {
+function Progreso({ pasos, k, onIr, etiqueta }: { pasos: Clave[]; k: number; onIr: (n: number) => void; etiqueta: (c: Clave) => string }) {
   return (
     <nav aria-label="Pasos del resultado" className="w-full max-w-6xl mx-auto px-6 md:px-10 pt-6">
       <ol className="grid gap-3 list-none p-0 m-0" style={{ gridTemplateColumns: `repeat(${pasos.length}, minmax(0, 1fr))` }}>
@@ -98,7 +103,7 @@ function Progreso({ pasos, k, onIr }: { pasos: Clave[]; k: number; onIr: (n: num
               <span className="h-1 rounded-full bg-[var(--k-line)] overflow-hidden">
                 <span className={`block h-full bg-[var(--k-accent)] origin-left ${n < k ? '' : n === k ? 'r-llenar' : 'scale-x-0'}`} />
               </span>
-              <span className={`text-sm ${n === k ? 'text-[var(--k-text)] font-medium' : n < k ? 'text-[var(--k-accent)]' : 'text-[var(--k-muted)]'}`}>{ETIQUETA[p]}</span>
+              <span className={`text-sm ${n === k ? 'text-[var(--k-text)] font-medium whitespace-nowrap sm:whitespace-normal' : `hidden sm:block ${n < k ? 'text-[var(--k-accent)]' : 'text-[var(--k-muted)]'}`}`}>{etiqueta(p)}</span>
             </button>
           </li>
         ))}
@@ -244,7 +249,7 @@ function FotoProducto({ id, paso, alt, className = 'w-16 h-16' }: { id?: string 
   )
 }
 
-function PasoIngredientes({ R, lectura, nivel, conProducto }: { R: any; lectura: any; nivel: Nivel; conProducto: (g: any) => any }) {
+function PasoIngredientes({ R, lectura, nivel, conProducto, online }: { R: any; lectura: any; nivel: Nivel; conProducto: (g: any) => any; online?: boolean }) {
   const ingredientes: any[] = lectura?.ingredientes ?? []
   const objetivos: any[] = lectura?.objetivos ?? []
   const consultas = textosConsulta(R?.derivacion)
@@ -267,7 +272,7 @@ function PasoIngredientes({ R, lectura, nivel, conProducto }: { R: any; lectura:
         <section role="note" className="r-sube rounded-[var(--radius-card)] bg-[var(--k-warn-soft)] p-5 grid gap-2" style={{ ['--d' as any]: '600ms' }}>
           <p className="text-lg font-medium text-[var(--k-warn)] m-0">Conviene consultarlo</p>
           <ul className="grid gap-1.5 m-0 p-0 list-none">{consultas.map((t) => <li key={t} className="leading-relaxed">{t}</li>)}</ul>
-          <p className="text-sm text-[var(--k-muted)] m-0">Pregunta en el mostrador: el farmacéutico te dirá si hace falta ir al médico.</p>
+          <p className="text-sm text-[var(--k-muted)] m-0">{online ? 'Coméntalo en tu farmacia: el farmacéutico te dirá si hace falta ir al médico.' : 'Pregunta en el mostrador: el farmacéutico te dirá si hace falta ir al médico.'}</p>
         </section>
       )}
       {!tarjetas.length ? <p className="texto">Tu farmacéutico te explicará los ingredientes de tu rutina.</p> : (
@@ -340,7 +345,7 @@ const ICONO_PASO = (paso: string) => {
   return <Flask size={22} />
 }
 
-function PasoProductos({ R, nivel, onNivel, ingredientes }: { R: any; nivel: Nivel; onNivel: (n: Nivel) => void; ingredientes: any[] }) {
+function PasoProductos({ R, nivel, onNivel, ingredientes, online }: { R: any; nivel: Nivel; onNivel: (n: Nivel) => void; ingredientes: any[]; online?: boolean }) {
   const rut = R.rutinas[nivel]
   const productos: any[] = (rut.productos ?? []).filter((p: any) => p.producto)
   const manana = productos.filter((p: any) => p.turno === 'AM' || p.turno === 'AMPM')
@@ -351,7 +356,7 @@ function PasoProductos({ R, nivel, onNivel, ingredientes }: { R: any; nivel: Niv
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="grid gap-3">
           <Titulo texto="Tu rutina, paso a paso" />
-          <p className="texto m-0 r-sube" style={{ ['--d' as any]: '400ms' }}>{R.sin_stock ? 'Lo que no tengamos aquí, te lo conseguimos.' : 'Productos que tenemos aquí, en la farmacia.'}</p>
+          <p className="texto m-0 r-sube" style={{ ['--d' as any]: '400ms' }}>{online ? 'Dermocosmética de farmacia. Puedes comprarla en la que prefieras.' : R.sin_stock ? 'Lo que no tengamos aquí, te lo conseguimos.' : 'Productos que tenemos aquí, en la farmacia.'}</p>
         </div>
         {!R.unica && (
           <div role="tablist" aria-label="Nivel de la rutina" className="md:ml-auto inline-flex rounded-[var(--radius-card)] border border-[var(--k-line)] bg-[var(--k-bg)] p-1 r-sube" style={{ ['--d' as any]: '300ms' }}>
@@ -592,6 +597,55 @@ function PasoLlevar({ res, rut, foto, farmacia, nivel, emailActivo }: { res: any
         </div>
       </section>
       <p className="text-sm text-[var(--k-muted)] m-0">Análisis cosmético orientativo, no un diagnóstico médico. La simulación está generada con IA y no es una promesa de resultado.</p>
+    </div>
+  )
+}
+
+/* ---------- 5 (web). Tu informe ---------- */
+
+function PasoOnline({ res, rut, foto, nivel, sesion }: { res: any; rut: any; foto: string | null; nivel: Nivel; sesion: string }) {
+  const [estado, setEstado] = useState<'' | 'preparando' | 'ok' | string>('')
+  const productos: any[] = (rut.productos ?? []).filter((p: any) => p.producto)
+  const manana = productos.filter((p: any) => p.turno === 'AM' || p.turno === 'AMPM')
+  const noche = productos.filter((p: any) => p.turno === 'PM' || p.turno === 'AMPM')
+  async function descargar() {
+    setEstado('preparando')
+    const r = await informeOnline(sesion, { foto: res.foto, rutinas: res.rutinas, lectura: res.lectura, respuestas: res.respuestas }, foto?.startsWith('data:') ? foto : null, nivel)
+    if ('error' in r) return setEstado(r.error)
+    const bytes = Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0))
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+    const a = document.createElement('a')
+    a.href = url; a.download = 'mi-informe-de-piel.pdf'; a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    setEstado('ok')
+  }
+  function whatsapp() {
+    const lineas = ['Mi rutina de piel', '']
+    if (manana.length) lineas.push('Mañana:', ...manana.map((p: any) => `- ${p.marca} ${p.producto}`), '')
+    if (noche.length) lineas.push('Noche:', ...noche.map((p: any) => `- ${p.marca} ${p.producto}${p.frecuencia ? ` · ${p.frecuencia.toLowerCase()}` : ''}`), '')
+    lineas.push('Repite el análisis en 4 semanas para comparar.')
+    window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank', 'noopener')
+  }
+  return (
+    <div className="grid gap-8">
+      <div className="grid gap-3 max-w-3xl">
+        <Titulo texto="Tu informe es tuyo" />
+        <p className="texto m-0 r-sube" style={{ ['--d' as any]: '400ms' }}>Descárgalo ahora: no guardamos tu foto ni tus respuestas, así que después no podremos volver a generarlo.</p>
+      </div>
+      <section className="grid gap-4 md:grid-cols-2">
+        <div className="r-sube rounded-[var(--radius-card)] border-2 border-[var(--k-accent)] p-6 grid gap-3 content-start" style={{ ['--d' as any]: '600ms' }}>
+          <p className="text-xl font-medium flex items-center gap-2 m-0"><FilePdf size={22} className="text-[var(--k-accent)]" /> Informe completo en PDF</p>
+          <p className="text-[var(--k-muted)] leading-relaxed m-0">Tus fotos por zona, cada medida explicada, los ingredientes y la rutina de mañana y noche.</p>
+          {sesion === 'ejemplo' ? <p className="text-sm text-[var(--k-muted)] m-0">En tu análisis, aquí descargas tu PDF.</p> : <button onClick={descargar} disabled={estado === 'preparando'} className="boton justify-self-start">{estado === 'preparando' ? 'Preparando…' : estado === 'ok' ? 'Descargar otra vez' : 'Descargar mi informe'}</button>}
+          {estado && estado !== 'preparando' && estado !== 'ok' && <p role="alert" className="text-sm text-[var(--k-warn)] m-0">{estado}</p>}
+        </div>
+        <div className="r-sube rounded-[var(--radius-card)] bg-[var(--k-accent-soft)] p-6 grid gap-3 content-start" style={{ ['--d' as any]: '800ms' }}>
+          <p className="text-xl font-medium flex items-center gap-2 m-0"><CalendarCheck size={22} className="text-[var(--k-accent)]" /> Guárdate la rutina</p>
+          <p className="text-[var(--k-muted)] leading-relaxed m-0">Mándatela por WhatsApp para tenerla a mano cuando vayas a la farmacia.</p>
+          <button onClick={whatsapp} className="boton-sec justify-self-start">Enviármela por WhatsApp</button>
+        </div>
+      </section>
+      <p className="text-sm text-[var(--k-muted)] m-0">Análisis cosmético orientativo, no un diagnóstico médico. La simulación está generada con IA y no es una promesa de resultado. Si tienes dudas con algún producto, pregunta en tu farmacia.</p>
     </div>
   )
 }
