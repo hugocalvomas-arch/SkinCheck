@@ -43,14 +43,14 @@ export function respuestasDeSeguridad(s: Seguridad, consentimiento: Consentimien
 }
 
 /** Afina el tipo de piel y los problemas con la foto analizada. */
-export function conFoto(r: Respuestas, a: ResultadoFoto) {
+export function conFoto(r: Respuestas, a: ResultadoFoto, reglas: (r: Respuestas, a: ResultadoFoto) => unknown = conReglasFoto) {
   // Tipo de piel por defecto a partir de la intensidad; las reglas de la foto lo afinan si cruzan brillo e hidratación
   const p = a.puntuaciones
   r.piel = (p.brillo ?? 0) >= 50 ? 'brillo_total' : (p.brillo ?? 0) >= 35 ? 'brillo_T' : (p.hidratacion ?? 0) >= 50 ? 'tirante' : 'normal'
   // Hugo, 30/11: si Perfect Corp da el tipo de piel, ese es el punto de partida. Las reglas de la foto pueden afinarlo después
   const PIEL: Record<string, Respuestas['piel']> = { grasa: 'brillo_total', mixta: 'brillo_T', seca: 'tirante', normal: 'normal' }
   if (a.tipo_piel?.cara && PIEL[a.tipo_piel.cara]) r.piel = PIEL[a.tipo_piel.cara]
-  conReglasFoto(r, a)
+  reglas(r, a)
 }
 
 /** Sin foto: lo que la persona dice que quiere mejorar. */

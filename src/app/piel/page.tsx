@@ -10,7 +10,7 @@ import { AvisoPago } from './AvisoPago'
 
 export const metadata = {
   title: 'SkinRead · Tu análisis de piel con IA por 5 €',
-  description: 'Hazte una foto con el móvil: la IA mide 11 aspectos de tu piel y te diseña una rutina con productos de farmacia. Informe completo por 5 €.',
+  description: 'Hazte una foto con el móvil: la IA mide 11 aspectos de tu piel y te diseña una rutina entre más de 3.500 productos analizados por Hugo’s Beauty Project. Informe completo por 5 €.',
 }
 
 // Web para consumidora (Hugo, 30/11): lo más fácil y didáctica posible. Una sola acción: hacerse el análisis.
@@ -18,7 +18,7 @@ export const metadata = {
 const PASOS: { n: string; t: string; d: string }[] = [
   { n: '1', t: 'Pagas 5 € y respondes unas preguntas', d: 'Tu edad, si estás embarazada, si usas algún tratamiento… Así la rutina es segura para ti. Menos de un minuto.' },
   { n: '2', t: 'Te haces una foto con el móvil', d: 'La cámara te guía con un óvalo y dispara sola cuando la luz y la posición están bien. Cara lavada y sin maquillaje.' },
-  { n: '3', t: 'Recibes tu informe al momento', d: 'Cómo está tu piel, qué cuidar primero y tu rutina de mañana y noche con productos de farmacia. Te lo descargas en PDF.' },
+  { n: '3', t: 'Recibes tu informe al momento', d: 'Cómo está tu piel, qué cuidar primero y tu rutina de mañana y noche, con cada producto explicado. Te lo descargas en PDF.' },
 ]
 
 const RECIBES: { i: typeof Camera; t: string; d: string }[] = [
@@ -27,14 +27,14 @@ const RECIBES: { i: typeof Camera; t: string; d: string }[] = [
   { i: Flask, t: 'Los ingredientes que te convienen', d: 'Y por qué, explicado en una frase. Niacinamida, retinal, vitamina C… solo los que necesitas.' },
   { i: Sun, t: 'Tu rutina de mañana y noche', d: 'Limpiar, tratar, hidratar y proteger. Nunca más de 6 productos, con un calendario de qué usar cada día.' },
   { i: Drop, t: 'Tu antes y después', d: 'Una simulación con IA de hacia dónde puede ir tu piel si la cuidas. Orientativa, no es una promesa.' },
-  { i: FilePdf, t: 'Todo en un PDF', d: 'Tus fotos por zona, cada nota explicada y tu rutina paso a paso. Para guardarlo o enseñarlo en tu farmacia.' },
+  { i: FilePdf, t: 'Todo en un PDF', d: 'Tus fotos por zona, cada nota explicada y tu rutina paso a paso. Para guardarlo o llevarlo cuando vayas a comprar.' },
 ]
 
 const PREGUNTAS: [string, string][] = [
   ['¿Es un diagnóstico médico?', 'No. Es un análisis cosmético orientativo hecho con inteligencia artificial. Si tus respuestas indican algo que conviene consultar, el informe te lo dice en lugar de recomendarte productos.'],
   ['¿Qué pasa con mi foto?', 'Se usa solo para hacer tu análisis y no la guardamos. La analiza Perfect Corp, la empresa de la IA, que según su política la borra en un plazo de 30 días.'],
-  ['¿Tengo que comprar los productos?', 'No. No vendemos productos. La rutina es tuya: puedes comprarla en la farmacia que quieras, toda o poco a poco.'],
-  ['¿Qué productos recomienda?', 'Solo dermocosmética de farmacia, elegida por sus ingredientes y su concentración. Nunca productos de perfumería ni de marcas sin respaldo.'],
+  ['¿Tengo que comprar los productos?', 'No. No vendemos productos. La rutina es tuya: puedes comprarla donde quieras, toda o poco a poco.'],
+  ['¿Qué productos recomienda?', 'Compiten más de 3.500 productos de la base de Hugo’s Beauty Project: farmacia, cosmética coreana, perfumería y marcas de laboratorio. Gana el que mejor encaja con tu piel por su fórmula completa (INCI) y la concentración de sus activos, no por la marca ni por el precio.'],
   ['¿Y si la foto sale mal?', 'La cámara te avisa si falta luz o está movida antes de enviarla. Además, cada pago incluye hasta 3 intentos.'],
   ['¿Necesito instalar algo?', 'No. Funciona en el navegador de tu móvil, con la cámara frontal.'],
 ]
@@ -59,7 +59,7 @@ export default function Inicio() {
           <div className="rejilla items-center gap-y-10">
             <div className="col-span-12 lg:col-span-5 grid gap-6">
               <h1 className="text-[clamp(2.4rem,4.2vw,3.75rem)] leading-[1.04] max-w-[14ch]">Tu piel, leída con una foto</h1>
-              <p className="lead max-w-[36ch]">La IA mide 11 aspectos de tu piel y te diseña una rutina con productos de farmacia. Desde tu móvil, en unos minutos.</p>
+              <p className="lead max-w-[36ch]">La IA mide 11 aspectos de tu piel y te diseña una rutina con los productos que mejor encajan con ella. Desde tu móvil, en unos minutos.</p>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <BotonEmpezar />
                 <Link href="/piel/ejemplo" className="enlace whitespace-nowrap">Ver un informe de ejemplo</Link>
@@ -133,7 +133,7 @@ export default function Inicio() {
               <h2 className="titulo-seccion">Hecho con criterio, no con publicidad</h2>
               <ul className="grid md:grid-cols-3 gap-x-[var(--gap-columns)] gap-y-8 list-none p-0 m-0">
                 <li className="grid gap-2 content-start"><Flask size={28} className="text-marca" aria-hidden /><h3 className="text-lg font-medium m-0">Reglas de un biotecnólogo cosmético</h3><p className="text-gris m-0">Qué ingrediente, a qué concentración y con qué no mezclarlo: reglas escritas y revisadas una a una por un biotecnólogo especializado en cosmética.</p></li>
-                <li className="grid gap-2 content-start"><Storefront size={28} className="text-marca" aria-hidden /><h3 className="text-lg font-medium m-0">Solo dermocosmética de farmacia</h3><p className="text-gris m-0">Productos elegidos por su fórmula completa, no por quién paga más.</p></li>
+                <li className="grid gap-2 content-start"><Storefront size={28} className="text-marca" aria-hidden /><h3 className="text-lg font-medium m-0">Más de 3.500 productos analizados</h3><p className="text-gris m-0">Farmacia, coreana, perfumería… Cada uno con su INCI revisado. Gana el que mejor encaja, no quien paga más.</p></li>
                 <li className="grid gap-2 content-start"><ChatCircleText size={28} className="text-marca" aria-hidden /><h3 className="text-lg font-medium m-0">Segura para ti</h3><p className="text-gris m-0">Si estás embarazada, usas un tratamiento o tu piel reacciona, la rutina se adapta. Y si algo conviene consultarlo, te lo decimos.</p></li>
               </ul>
             </div>

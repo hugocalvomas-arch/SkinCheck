@@ -1,5 +1,6 @@
 'use client'
 /* eslint-disable @next/next/no-img-element, @typescript-eslint/no-explicit-any */
+import { htmlAtlas } from '@/lib/informeAtlas'
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { ArrowLeft, ArrowRight, ArrowsLeftRight, CalendarCheck, Check, Clock, Drop, EnvelopeSimple, Eye, FilePdf, Flask, HandSoap, Moon, Sun, Umbrella } from '@phosphor-icons/react'
@@ -240,11 +241,14 @@ const lista = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y $
 /* ---------- 2. Ingredientes ---------- */
 
 /** Foto del producto (las de la web de Hugo, en public/fotos-productos); sin foto, el icono del paso */
-function FotoProducto({ id, paso, alt, className = 'w-16 h-16' }: { id?: string | null; paso?: string; alt: string; className?: string }) {
-  const [falla, setFalla] = useState(!id)
+function FotoProducto({ id, paso, alt, className = 'w-16 h-16', web }: { id?: string | null; paso?: string; alt: string; className?: string; web?: string | null }) {
+  // Web para consumidora: primero la foto de la ficha en hugosbeautyproject.com; si falla, la local; si no, el icono
+  const fuentes = [web, id ? `/fotos-productos/${id}.webp` : null].filter(Boolean) as string[]
+  const [intento, setIntento] = useState(0)
+  const falla = intento >= fuentes.length
   return (
     <span className={`${className} shrink-0 rounded-[var(--radius-input)] bg-white border border-[var(--k-line)] grid place-items-center overflow-hidden text-[var(--k-accent)]`}>
-      {falla ? ICONO_PASO(paso ?? '') : <img src={`/fotos-productos/${id}.webp`} alt={alt} onError={() => setFalla(true)} className="w-full h-full object-contain p-1" />}
+      {falla ? ICONO_PASO(paso ?? '') : <img key={fuentes[intento]} src={fuentes[intento]} alt={alt} onError={() => setIntento((i) => i + 1)} className="w-full h-full object-contain p-1" />}
     </span>
   )
 }
@@ -356,7 +360,7 @@ function PasoProductos({ R, nivel, onNivel, ingredientes, online }: { R: any; ni
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="grid gap-3">
           <Titulo texto="Tu rutina, paso a paso" />
-          <p className="texto m-0 r-sube" style={{ ['--d' as any]: '400ms' }}>{online ? 'Dermocosmética de farmacia. Puedes comprarla en la que prefieras.' : R.sin_stock ? 'Lo que no tengamos aquí, te lo conseguimos.' : 'Productos que tenemos aquí, en la farmacia.'}</p>
+          <p className="texto m-0 r-sube" style={{ ['--d' as any]: '400ms' }}>{online ? 'Elegidos entre más de 3.500 productos por su fórmula. Puedes comprarlos donde prefieras.' : R.sin_stock ? 'Lo que no tengamos aquí, te lo conseguimos.' : 'Productos que tenemos aquí, en la farmacia.'}</p>
         </div>
         {!R.unica && (
           <div role="tablist" aria-label="Nivel de la rutina" className="md:ml-auto inline-flex rounded-[var(--radius-card)] border border-[var(--k-line)] bg-[var(--k-bg)] p-1 r-sube" style={{ ['--d' as any]: '300ms' }}>
@@ -390,7 +394,7 @@ function Columna({ icono, titulo, productos, desde, nombreActivo }: { icono: Rea
           const empate: any[] = p.empate ?? []
           return (
             <li key={`${p.paso}-${n}`} className="r-producto rounded-[var(--radius-card)] border border-[var(--k-line)] bg-[var(--k-bg)] p-3 grid grid-cols-[7rem_minmax(0,1fr)_auto] gap-x-4 gap-y-1 items-center" style={{ ['--d' as any]: `${d}ms` }}>
-              <span className="row-span-2 r-chip" style={{ ['--d' as any]: `${d + 150}ms` }}><FotoProducto id={p.id} paso={p.paso} alt={`${p.marca} ${p.producto}`} className="w-28 h-28" /></span>
+              <span className="row-span-2 r-chip" style={{ ['--d' as any]: `${d + 150}ms` }}><FotoProducto id={p.id} paso={p.paso} alt={`${p.marca} ${p.producto}`} className="w-28 h-28" web={p.web?.foto} /></span>
               <span className="text-sm text-[var(--k-muted)] flex items-center gap-2 flex-wrap">
                 {n + 1}. {p.paso}
                 {act && <span className="rounded-full bg-[var(--k-accent)] text-sobre-marca px-2 py-0.5 text-xs font-medium">{act}</span>}
@@ -400,14 +404,15 @@ function Columna({ icono, titulo, productos, desde, nombreActivo }: { icono: Rea
                 <span className="text-lg"><span className="text-[var(--k-muted)]">{p.marca}</span> {p.producto}</span>
                 {p.frecuencia && <span className="block text-sm text-[var(--k-accent)]">{p.frecuencia}</span>}
                 {p.bajo_pedido && <span className="block text-sm text-[var(--k-muted)]">Bajo pedido: la farmacia te lo consigue</span>}
+                {p.web && <a href={p.web.url} target="_blank" rel="noopener" className="inline-block mt-1 text-sm text-[var(--k-accent)] underline underline-offset-2">Ver la ficha completa (INCI y análisis)</a>}
               </span>
               {empate.length > 0 && (
                 <div className="col-span-3 mt-2 pt-2 border-t border-[var(--k-line)] grid gap-2 r-sube" style={{ ['--d' as any]: `${d + 350}ms` }}>
                   <span className="text-sm text-[var(--k-muted)]">Igual de bueno para ti:</span>
                   {empate.map((e: any) => (
                     <span key={e.id ?? e.producto} className="flex items-center gap-3 text-sm">
-                      <FotoProducto id={e.id} paso={p.paso} alt={`${e.marca} ${e.producto}`} className="w-14 h-14" />
-                      <span className="flex-1 min-w-0 leading-snug"><span className="text-[var(--k-muted)]">{e.marca}</span> {e.producto}</span>
+                      <FotoProducto id={e.id} paso={p.paso} alt={`${e.marca} ${e.producto}`} className="w-14 h-14" web={e.web?.foto} />
+                      <span className="flex-1 min-w-0 leading-snug"><span className="text-[var(--k-muted)]">{e.marca}</span> {e.web ? <a href={e.web.url} target="_blank" rel="noopener" className="underline decoration-[var(--k-line)] underline-offset-2">{e.producto}</a> : e.producto}</span>
                       <span className="cifra whitespace-nowrap">{eur(e.precio)}</span>
                     </span>
                   ))}
@@ -619,11 +624,20 @@ function PasoOnline({ res, rut, foto, nivel, sesion }: { res: any; rut: any; fot
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
     setEstado('ok')
   }
+  // Informe «atlas» (web para consumidora): se abre en una pestaña nueva, se ve en el móvil y se guarda en PDF
+  function verAtlas() {
+    if (!res.atlas) return
+    const html = htmlAtlas(res.atlas, nivel, foto && (foto.startsWith('data:') || foto.startsWith('/')) ? foto : null, location.origin)
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+    const w = window.open(url, '_blank')
+    if (!w) location.href = url
+    setTimeout(() => URL.revokeObjectURL(url), 120_000)
+  }
   function whatsapp() {
     const lineas = ['Mi rutina de piel', '']
     if (manana.length) lineas.push('Mañana:', ...manana.map((p: any) => `- ${p.marca} ${p.producto}`), '')
     if (noche.length) lineas.push('Noche:', ...noche.map((p: any) => `- ${p.marca} ${p.producto}${p.frecuencia ? ` · ${p.frecuencia.toLowerCase()}` : ''}`), '')
-    lineas.push('Repite el análisis en 4 semanas para comparar.')
+    lineas.push('Repite el análisis en 8 a 12 semanas para comparar.')
     window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank', 'noopener')
   }
   return (
@@ -634,18 +648,20 @@ function PasoOnline({ res, rut, foto, nivel, sesion }: { res: any; rut: any; fot
       </div>
       <section className="grid gap-4 md:grid-cols-2">
         <div className="r-sube rounded-[var(--radius-card)] border-2 border-[var(--k-accent)] p-6 grid gap-3 content-start" style={{ ['--d' as any]: '600ms' }}>
-          <p className="text-xl font-medium flex items-center gap-2 m-0"><FilePdf size={22} className="text-[var(--k-accent)]" /> Informe completo en PDF</p>
-          <p className="text-[var(--k-muted)] leading-relaxed m-0">Tus fotos por zona, cada medida explicada, los ingredientes y la rutina de mañana y noche.</p>
-          {sesion === 'ejemplo' ? <p className="text-sm text-[var(--k-muted)] m-0">En tu análisis, aquí descargas tu PDF.</p> : <button onClick={descargar} disabled={estado === 'preparando'} className="boton justify-self-start">{estado === 'preparando' ? 'Preparando…' : estado === 'ok' ? 'Descargar otra vez' : 'Descargar mi informe'}</button>}
+          <p className="text-xl font-medium flex items-center gap-2 m-0"><FilePdf size={22} className="text-[var(--k-accent)]" /> Tu estudio completo</p>
+          <p className="text-[var(--k-muted)] leading-relaxed m-0">Unas 12 páginas: tus 11 notas explicadas, tus fotos por zona, por qué cada ingrediente, tu semana, tu calendario y cada producto con su ficha completa.</p>
+          {res.atlas ? <button onClick={verAtlas} className="boton justify-self-start">Ver mi estudio</button> : sesion === 'ejemplo' ? <p className="text-sm text-[var(--k-muted)] m-0">En tu análisis, aquí abres tu estudio completo.</p> : null}
+          {res.atlas && <p className="text-sm text-[var(--k-muted)] m-0">Se abre en otra pestaña. Pulsa «Guardar en PDF» para tenerlo siempre.</p>}
+          {sesion !== 'ejemplo' && <button onClick={descargar} disabled={estado === 'preparando'} className="justify-self-start text-sm text-[var(--k-accent)] underline underline-offset-4">{estado === 'preparando' ? 'Preparando…' : 'Descargar también el resumen en PDF'}</button>}
           {estado && estado !== 'preparando' && estado !== 'ok' && <p role="alert" className="text-sm text-[var(--k-warn)] m-0">{estado}</p>}
         </div>
         <div className="r-sube rounded-[var(--radius-card)] bg-[var(--k-accent-soft)] p-6 grid gap-3 content-start" style={{ ['--d' as any]: '800ms' }}>
           <p className="text-xl font-medium flex items-center gap-2 m-0"><CalendarCheck size={22} className="text-[var(--k-accent)]" /> Guárdate la rutina</p>
-          <p className="text-[var(--k-muted)] leading-relaxed m-0">Mándatela por WhatsApp para tenerla a mano cuando vayas a la farmacia.</p>
+          <p className="text-[var(--k-muted)] leading-relaxed m-0">Mándatela por WhatsApp para tenerla a mano cuando vayas a comprar.</p>
           <button onClick={whatsapp} className="boton-sec justify-self-start">Enviármela por WhatsApp</button>
         </div>
       </section>
-      <p className="text-sm text-[var(--k-muted)] m-0">Análisis cosmético orientativo, no un diagnóstico médico. La simulación está generada con IA y no es una promesa de resultado. Si tienes dudas con algún producto, pregunta en tu farmacia.</p>
+      <p className="text-sm text-[var(--k-muted)] m-0">Análisis cosmético orientativo, no un diagnóstico médico. La simulación está generada con IA y no es una promesa de resultado. Si tienes dudas con algún producto, pregunta a un profesional.</p>
     </div>
   )
 }

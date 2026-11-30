@@ -4,11 +4,11 @@ import { useRouter } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { Estilos } from '@/app/kiosko/[id]/Kiosko'
 import { Informe } from '@/app/kiosko/[id]/Resultados'
-import datos from '@/app/demo/resultados/datos.json'
 
 // Informe de ejemplo con la cara generada con IA y resultados ya guardados: no gasta unidades del proveedor.
 // El último paso enseña cómo se descarga, sin generar el PDF (no hay pago).
-export function Ejemplo() {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function Ejemplo({ res }: { res: any }) {
   const router = useRouter()
   return (
     <div className="kiosko min-h-[100dvh] bg-papel text-tinta font-sans flex flex-col">
@@ -19,7 +19,7 @@ export function Ejemplo() {
         <Link href="/piel" className="ml-auto text-sm text-[var(--k-accent)] underline underline-offset-4 whitespace-nowrap">Hacerme el mío</Link>
       </header>
       <main className="flex-1 flex">
-        <Informe res={datos} foto="/ejemplos/mapas/foto.webp" simulacion={{ antes: '/ejemplos/antes.jpg', despues: '/ejemplos/despues.jpg' }}
+        <Informe res={res} foto="/ejemplos/mapas/foto.webp" simulacion={{ antes: '/ejemplos/antes.jpg', despues: '/ejemplos/despues.jpg' }}
           farmacia="SkinRead" emailActivo={false} online={{ sesion: 'ejemplo' }} onFin={() => router.push('/piel')} />
       </main>
     </div>
