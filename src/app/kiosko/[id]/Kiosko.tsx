@@ -354,7 +354,9 @@ export function Camara({ error, onFoto, onMovil }: { error: string; onFoto: (b64
     let stream: MediaStream | null = null
     let vivo = true
     navigator.mediaDevices
-      ?.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      // 1920 en los dos lados: vale para el iPad en horizontal y para el móvil en vertical. Pedir 1920x1080 (apaisado)
+      // a un móvil en vertical puede hacer que el navegador baje la resolución, y la foto sale pixelada (prueba de Hugo, 30/11).
+      ?.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false })
       .then((s) => { if (!vivo) return s.getTracks().forEach((t) => t.stop()); stream = s; if (video.current) video.current.srcObject = s })
       .catch(() => setFallo('No se ha podido abrir la cámara. Pide ayuda en el mostrador.'))
     return () => { vivo = false; stream?.getTracks().forEach((t) => t.stop()) }
