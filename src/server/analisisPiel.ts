@@ -9,6 +9,8 @@ export type ResultadoFoto = {
   /** ui_score original de Perfect Corp por aspecto (más alto = piel mejor) */
   ui: Record<string, number>
   edad_piel?: number
+  /** Tipo de piel que mide Perfect Corp (por toda la cara y, si lo da, por zonas) */
+  tipo_piel?: { cara?: TipoPiel; t?: TipoPiel; u?: TipoPiel }
   puntuacion_global?: number
   /** zonas: imagen con las marcas de cada aspecto (aspecto -> url), para enseñarlas por separado en el iPad */
   imagenes: { marcas: string[]; zonas?: Record<string, string>; despues?: string; caducan: string }
@@ -31,14 +33,19 @@ export const UMBRALES_POR_DEFECTO: { aspecto: string; problema: string; umbral: 
 
 export const NOMBRE_ASPECTO: Record<string, string> = {
   acne: 'Granitos', poros: 'Poros', brillo: 'Brillo', manchas: 'Manchas', tono: 'Luminosidad', arrugas: 'Arrugas',
-  firmeza: 'Firmeza', textura: 'Textura', rojez: 'Rojeces', hidratacion: 'Hidratación', ojeras: 'Ojeras',
+  firmeza: 'Firmeza', textura: 'Textura', rojez: 'Rojeces', hidratacion: 'Hidratación', ojeras: 'Ojeras', bolsas: 'Bolsas',
 }
 
 // aspecto -> clave de Perfect Corp en el análisis (SD) y en la simulación
 const ANALISIS: Record<string, string> = {
   acne: 'acne', poros: 'pore', brillo: 'oiliness', manchas: 'age_spot', tono: 'radiance', arrugas: 'wrinkle',
   firmeza: 'firmness', textura: 'texture', rojez: 'redness', hidratacion: 'moisture', ojeras: 'dark_circle_v2',
+  bolsas: 'eye_bag', // Hugo, 30/11: se mide y cuenta para el contorno de ojos
 }
+// Tipo de piel de Perfect Corp (Hugo, 30/11). No es una nota: es una clase (normal, grasa, seca, mixta), por toda la cara y por zonas T y U
+const TIPO_PIEL = 'skin_type'
+export type TipoPiel = 'normal' | 'grasa' | 'seca' | 'mixta'
+const CLASE: [RegExp, TipoPiel][] = [[/combination|mixed/i, 'mixta'], [/oily/i, 'grasa'], [/dry/i, 'seca'], [/normal/i, 'normal']]
 const SIMULACION: Record<string, string> = {
   acne: 'acne', poros: 'pores', brillo: 'oiliness', manchas: 'spots', tono: 'radiance', arrugas: 'wrinkle',
   textura: 'texture', rojez: 'redness', ojeras: 'dark_circle',
@@ -153,6 +160,30 @@ function leerPuntuaciones(d: any) {
   return { ui, urls: [...new Set(urls)], zonas, global, edad }
 }
 
+/**
+ * Tipo de piel: Perfect Corp no publica cómo lo devuelve, así que se busca cualquier texto con la clase
+ * bajo skin_type (whole / t_zone / u_zone). La forma real se escribe en los logs para comprobarla en la primera prueba.
+ */
+function leerTipoPiel(d: any): ResultadoFoto['tipo_piel'] {
+  let nodo: any
+  const buscar = (x: any, clave?: string) => {
+    if (nodo || !x || typeof x !== 'object') return
+    if (Array.isArray(x)) return x.forEach((y) => buscar(y, clave))
+    if ((x.type ?? clave) === TIPO_PIEL) { nodo = x; return }
+    for (const [k, v] of Object.entries(x)) buscar(v, k)
+  }
+  buscar(d.results ?? d)
+  if (!nodo) return undefined
+  console.log('[perfectcorp] tipo de piel', JSON.stringify(forma(nodo)))
+  const clase = (x: any): TipoPiel | undefined => {
+    if (typeof x === 'string' && !/^https?:/.test(x)) return CLASE.find(([re]) => re.test(x))?.[1]
+    if (x && typeof x === 'object') for (const v of Object.values(x)) { const c = clase(v); if (c) return c }
+    return undefined
+  }
+  const out = { cara: clase(nodo.whole ?? nodo), t: clase(nodo.t_zone), u: clase(nodo.u_zone) }
+  return out.cara || out.t || out.u ? out : undefined
+}
+
 // Forma del resultado sin enlaces, para calibrar (aparece en los logs de Vercel)
 function forma(x: any, prof = 0): any {
   if (prof > 4) return '…'
@@ -173,10 +204,18 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
   try {
     const fileId = await subir(api, Buffer.from(jpegBase64, 'base64'))
 
-    // 1. Análisis: 11 aspectos en calidad SD (14 unidades), con las zonas pintadas sobre la cara
-    const t = await api('/s2s/v2.0/task/skin-analysis', {
+    // 1. Análisis: 12 aspectos más el tipo de piel en calidad SD (16 unidades), con las zonas pintadas sobre la cara
+    const pedir = (acciones: string[]) => api('/s2s/v2.0/task/skin-analysis', {
       method: 'POST',
-      body: { src_file_id: fileId, dst_actions: Object.values(ANALISIS), miniserver_args: { enable_mask_overlay: true }, format: 'json' },
+      body: { src_file_id: fileId, dst_actions: acciones, miniserver_args: { enable_mask_overlay: true }, format: 'json' },
+    })
+    // 13 aspectos (16 unidades). Si la versión de la API no acepta los dos nuevos, se repite sin ellos (un error así no gasta unidades)
+    const t = await pedir([...Object.values(ANALISIS), TIPO_PIEL]).catch((e) => {
+      if (e instanceof ErrorProveedor && /not available|invalid/i.test(e.codigo)) {
+        console.error('[perfectcorp] sin tipo de piel ni bolsas:', e.codigo)
+        return pedir(Object.values(ANALISIS).filter((k) => k !== 'eye_bag'))
+      }
+      throw e
     })
     const d = await esperarTarea(api, `/s2s/v2.0/task/skin-analysis/${t.data.task_id}`)
     console.log('[perfectcorp] analisis', JSON.stringify(forma(d)))
@@ -207,6 +246,7 @@ export async function analizarFoto(jpegBase64: string): Promise<ResultadoFoto | 
       puntuaciones,
       ui,
       edad_piel: edad,
+      tipo_piel: leerTipoPiel(d),
       puntuacion_global: global,
       imagenes: { marcas: urls, zonas, despues, caducan: new Date(Date.now() + 2 * 3600_000).toISOString() },
     }

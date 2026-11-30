@@ -176,6 +176,8 @@ function notasDe(foto){
     if(foto && foto.ui && typeof foto.ui[a] === "number") n[a] = foto.ui[a];
     else if(foto && foto.puntuaciones && typeof foto.puntuaciones[a] === "number") n[a] = 100 - foto.puntuaciones[a];
   }
+  // Bolsas (Hugo, 30/11): solo las lee el motor para el contorno de ojos; no entran en las reglas ni en el mantenimiento
+  if(foto && foto.ui && typeof foto.ui.bolsas === "number") n.bolsas = foto.ui.bolsas;
   return n;
 }
 

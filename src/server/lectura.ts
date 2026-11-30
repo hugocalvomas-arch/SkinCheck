@@ -22,6 +22,7 @@ export const QUE_ES: Record<string, string> = {
   hidratacion: 'A la piel le falta agua: se ve más apagada y puede notarse tirante.',
   poros: 'Poros más visibles, sobre todo en nariz y mejillas.',
   ojeras: 'Sombra oscura bajo los ojos.',
+  bolsas: 'Hinchazón bajo los ojos. La cosmética la mejora poco; ayudan el frío, dormir bien y un contorno descongestivo.',
   acne: 'Granitos e imperfecciones.',
   tono: 'Piel apagada o con el tono poco uniforme.',
 }

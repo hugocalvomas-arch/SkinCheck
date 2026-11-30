@@ -15,7 +15,7 @@ import { textosConsulta } from './consultas'
 
 export const NOMBRE_RESULTADO: Record<string, string> = {
   acne: 'Granitos', poros: 'Poros', brillo: 'Brillo', manchas: 'Manchas', tono: 'Luminosidad', arrugas: 'Arrugas',
-  firmeza: 'Firmeza', textura: 'Textura', rojez: 'Rojeces', hidratacion: 'Hidratación', ojeras: 'Ojeras',
+  firmeza: 'Firmeza', textura: 'Textura', rojez: 'Rojeces', hidratacion: 'Hidratación', ojeras: 'Ojeras', bolsas: 'Bolsas',
 }
 // "Vitamina C pura" y "vitamina C estable" cuentan como el mismo ingrediente al buscarlo en la rutina
 const raiz = (t: string) => t.toLowerCase().replace(/\s+(pura|estable)$/, '')
