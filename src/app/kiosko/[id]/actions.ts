@@ -12,7 +12,11 @@ import type { Respuestas } from '@/lib/cuestionario'
 import { randomInt } from 'node:crypto'
 import { registroConsentimiento } from '@/lib/privacidad'
 
-export type Seguridad = { edad: string; sexo: 'mujer' | 'hombre' | 'nd'; embarazo: 'embarazo' | 'lactancia' | 'no'; receta: 'si' | 'no'; reactiva: 'nunca' | 'a_veces' | 'siempre'; retinoide?: 'nunca' | 'reciente' | 'tolera' }
+export type Seguridad = { edad: string; sexo: 'mujer' | 'hombre' | 'nd'; embarazo: 'embarazo' | 'lactancia' | 'no'; receta: 'si' | 'no'; reactiva: 'nunca' | 'a_veces' | 'siempre'; retinoide?: 'nunca' | 'reciente' | 'tolera'
+  // Hito 1 (Hugo, 27/11): fototipo declarado (nunca deducido de la foto) y tratamiento en consulta en las últimas 2 semanas
+  fototipo?: 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI' | 'nd'
+  procedimiento?: 'no' | 'peeling' | 'laser' | 'microagujas' | 'limpieza' | 'otro'
+  procedimiento_cuando?: 'semana' | 'dos_semanas' }
 
 async function esDeLaFarmacia(sb: Awaited<ReturnType<typeof supabaseServer>>, farmaciaId: string) {
   const { data: u } = await sb.auth.getUser()
@@ -64,7 +68,10 @@ export async function analizarKiosko(farmaciaId: string, s: Seguridad, foto: str
     reactiva: s.reactiva,
     sienta: ['nada'],
     retinoide_exp: s.retinoide === 'reciente' || s.retinoide === 'tolera' ? s.retinoide : 'nunca',   // sin respuesta, lo prudente: empezar por abajo
-    fototipo: 'III',
+    // Hito 1 (Hugo, 27/11): solo el fototipo que declara la clienta; antes iba siempre «III». «No lo sé» = sin fototipo
+    fototipo: s.fototipo && s.fototipo !== 'nd' ? s.fototipo : undefined,
+    procedimiento: s.procedimiento && s.procedimiento !== 'no' ? s.procedimiento : undefined,
+    procedimiento_cuando: s.procedimiento && s.procedimiento !== 'no' ? s.procedimiento_cuando : undefined,
     textura: 'igual',
     preocupa: ['nada'],
     piel: 'normal',
@@ -126,7 +133,7 @@ export async function analizarKiosko(farmaciaId: string, s: Seguridad, foto: str
     if (error) console.error('[seguimiento] foto no guardada', error.message)
   }
 
-  const lectura = construirLectura(fotoRes, mejorar, rutinas)
+  const lectura = construirLectura(fotoRes, mejorar, rutinas, r)
   return { id: fila.id, codigo: fila.codigo, rutinas: rutinas as unknown as Record<string, unknown>, foto: fotoRes, lectura, anterior }
 }
 
@@ -145,7 +152,17 @@ export async function buscarSeguimiento(farmaciaId: string, codigo: string) {
 export async function borrarSeguimiento(farmaciaId: string, consejoId: string) {
   const sb = await supabaseServer()
   await sb.from('fotos_seguimiento').delete().eq('consejo_id', consejoId).eq('farmacia_id', farmaciaId)
-  const { error } = await sb.from('consejos').update({ codigo: null }).eq('id', consejoId).eq('farmacia_id', farmaciaId)
+  // Supresión (art. 17 RGPD): igual que la purga de los 12 meses. Se borran las respuestas de salud, las puntuaciones,
+  // el perfil y el código; la farmacia conserva solo la rutina propuesta y si la vendió.
+  const { data: c } = await sb.from('consejos').select('rutinas').eq('id', consejoId).eq('farmacia_id', farmaciaId).maybeSingle()
+  const rutinas = c?.rutinas && typeof c.rutinas === 'object' ? structuredClone(c.rutinas) : c?.rutinas ?? null
+  if (rutinas && typeof rutinas === 'object') {
+    for (const k of ['perfil', 'derivacion', 'no_recomiendo']) delete rutinas[k]
+    for (const n of ['basica', 'media', 'completa']) if (rutinas.rutinas?.[n]) delete rutinas.rutinas[n].avisos
+  }
+  const { error } = await sb.from('consejos')
+    .update({ codigo: null, respuestas: { purgado: true, borrado_por_la_clienta: new Date().toISOString() }, puntuaciones_foto: null, rutinas })
+    .eq('id', consejoId).eq('farmacia_id', farmaciaId)
   if (error) return { error: 'No se ha podido borrar. Pide ayuda en el mostrador.' }
   return { ok: true as const }
 }
@@ -173,7 +190,7 @@ export async function enviarInformeEmail(consejoId: string, email: string, fotoC
   const foto = (c.puntuaciones_foto ?? null) as ResultadoFoto | null
   const extra: string[] = (c.respuestas as any)?.problemas_extra ?? []
   const mejorar = UMBRALES_POR_DEFECTO.filter((u) => extra.includes(u.problema)).map((u) => u.aspecto)
-  const lectura = construirLectura(foto, mejorar, rutinas)
+  const lectura = construirLectura(foto, mejorar, rutinas, c.respuestas)
   const rutina = rutinas?.rutinas?.[nivel] ?? rutinas?.rutinas?.media
   const farmacia = (c.farmacias as any)?.nombre ?? 'Tu farmacia'
 

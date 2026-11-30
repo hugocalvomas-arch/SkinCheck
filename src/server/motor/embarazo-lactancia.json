@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "fecha": "2026-11-30",
+  "origen": "Hito 2 de la biblioteca, propuesta 12 (Hugo, 30/11: «infórmate tú mismo y hazlas»). Pendiente de la validación profesional (dermatólogo o farmacéutico). Embarazo y lactancia van por separado. «sin_datos» no significa riesgo ni seguridad: significa que no hay estudios en embarazo y el motor no lo presupone.",
+  "regla": "En el embarazo, un activo «sin_datos» no es el tratamiento principal (resta en el primer sérum), pero puede ir en la fórmula o en un paso de apoyo. Los «evitar» los vetan las reglas SEG-01 y SEG-05 y la condición de embarazo del motor. En la lactancia, la regla SEG-04: no aplicar en el pecho y lavarse las manos.",
+  "fuentes": {
+    "bozzo2011": "Bozzo P, Chua-Gocheco A, Einarson A. Safety of skin care products during pregnancy. Can Fam Physician. 2011;57(6):665-667.",
+    "mothertobaby": "MotherToBaby, fichas de productos tópicos en la lactancia (citado en la biblioteca, 03_Embarazo_y_lactancia.md).",
+    "biblioteca_r2": "Biblioteca SkinRead, ronda 2 (03_Embarazo_y_lactancia.md): sin datos de embarazo para LHA, mandélico, PHA, ectoína, bisabolol, cafeína, derivados de vitamina C, hialurónico y péptidos.",
+    "cir2024_lha": "CIR 2024 (citado en la biblioteca, propuesta 17): datos insuficientes para determinar la seguridad del LHA."
+  },
+  "activos": {
+    "retinal":        {"embarazo": "evitar",    "lactancia": "evitar",   "exposicion": "sin aclarado", "fuente": "bozzo2011", "nota": "Retinoides tópicos: se evitan por precaución (teratogenia de los orales)."},
+    "retinol":        {"embarazo": "evitar",    "lactancia": "evitar",   "exposicion": "sin aclarado", "fuente": "bozzo2011"},
+    "esteres_retinilo": {"embarazo": "evitar",  "lactancia": "evitar",   "exposicion": "sin aclarado", "fuente": "bozzo2011"},
+    "hpr":            {"embarazo": "evitar",    "lactancia": "evitar",   "exposicion": "sin aclarado", "fuente": "bozzo2011"},
+    "azelaico":       {"embarazo": "con_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "absorcion": "baja", "fuente": "bozzo2011", "nota": "Absorción sistémica baja; es la opción de referencia para granos y manchas en el embarazo."},
+    "glicolico":      {"embarazo": "evitar",    "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "bozzo2011", "nota": "Bozzo lo considera aceptable a dosis bajas; el motor lo veta en el embarazo por decisión de Hugo (propuesta 2, no modificar)."},
+    "lactico":        {"embarazo": "evitar",    "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2", "nota": "Se mantiene el veto actual (SEG-05)."},
+    "salicilico":     {"embarazo": "evitar",    "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "bozzo2011", "nota": "Se mantiene el veto actual (SEG-05); en limpiador que se aclara la exposición es menor."},
+    "lha":            {"embarazo": "evitar",    "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "cir2024_lha", "nota": "Sin datos de embarazo y datos de seguridad insuficientes (CIR 2024)."},
+    "mandelico":      {"embarazo": "evitar",    "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2"},
+    "pha":            {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2"},
+    "tranexamico":    {"embarazo": "evitar",    "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2", "nota": "Veto SEG-01."},
+    "thiamidol":      {"embarazo": "evitar",    "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2", "nota": "Veto SEG-01."},
+    "vitc_pura":      {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2", "nota": "Nutriente propio del cuerpo, pero sin estudios tópicos en embarazo: no se presupone."},
+    "vitc_derivados": {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2"},
+    "niacinamida":    {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2", "nota": "Sin estudios tópicos en embarazo localizados en la biblioteca."},
+    "peptidos":       {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2"},
+    "bakuchiol":      {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2"},
+    "hialuronico":    {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "absorcion": "molécula grande; no consta absorción sistémica medida", "fuente": "biblioteca_r2", "nota": "Humectante: no es tratamiento, así que la regla no le afecta."},
+    "ectoina":        {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2"},
+    "bisabolol":      {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2"},
+    "cafeina":        {"embarazo": "sin_datos", "lactancia": "sin_datos","exposicion": "sin aclarado", "fuente": "biblioteca_r2"}
+  }
+}
