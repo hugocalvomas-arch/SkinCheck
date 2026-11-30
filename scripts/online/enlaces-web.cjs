@@ -25,23 +25,36 @@ const lista = l => (Array.isArray(l) ? l : String(l || "").split(",")).flatMap(x
 const cabeza = l => new Set(lista(l).slice(0, 15));
 const familia = c => c === "spf" ? "solar" : c === "limpiador" ? "limpiador" : c === "contorno" ? "contorno" : "otro";
 const familiaWeb = t => /solar/i.test(t) ? "solar" : /limpiador/i.test(t) ? "limpiador" : /contorno/i.test(t) ? "contorno" : "otro";
+// Comprobados a mano (30/11): mismo producto en la web con otro nombre que no sale por nombre ni por INCI
+const A_MANO = {
+  "bioderma-hydrabio-h2o-solucion-micelar": "bioderma-hydrabio-h2o", "singuladerm-xpert-expression-cream-normal-dry-primaderm": "primaderm-xpert-expression-cream-normal-seca",
+  "filorga-optim-eyes-contorno-de-ojos": "filorga-optim-eyes", "bioderma-sensibio-h2o-victoria-beckham": "bioderma-sensibio-h2o",
+  "skinceuticals-tanico-descongestionante-blemish-age-toner-de-skinceuticals": "skinceuticals-blemish-age-toner", "skinceuticals-limpiador-facial-exfoliante-blemish-age-cleanser-de-skinceuticals": "skinceuticals-blemish-age-cleanser",
+  "neostrata-firming-skin-active-tritherapy-lifting-serum": "neostrata-tri-therapy-lifting-serum", "weleda-exo-boost-double-serum": "weleda-exo-boost-doble-serum-redensificante",
+  "vichy-normaderm-phytosolution": "vichy-normaderm-phytosolution-doble-correccion", "medik8-retinol-3tr-serum": "medik8-intelligent-retinol-3tr",
+  "medik8-press-and-clear-2-bha-tonic": "medik8-press-clear", "skinceuticals-a-g-e-interrupter-advanced-cream-for-mature-skin-types": "skinceuticals-a-g-e-interrupter-advanced",
+  "svr-physiopure": "svr-physiopure-gel-moussant", "neostrata-clarify-hidratacion-ligera-spf40": "neostrata-clarify-sheer-hydration-spf-40",
+  "la-roche-posay-eau-micellaire-ultra": "la-roche-posay-agua-micelar-ultra-pieles-reactivas", "la-roche-posay-hyalu-b5-serum": "la-roche-posay-hyalu-b5-suractivated-serum",
+};
 const porId = new Map(D.map(d => [d.i, d])), porMarca = {};
 for(const d of D) (porMarca[marca(d.m)] = porMarca[marca(d.m)] || []).push({d, t: tok(d.n), c: INCI_WEB.has(d.i) ? cabeza(INCI_WEB.get(d.i)) : null});
+// La marca del motor y, si el nombre empieza por una marca de la web (Heliocare, NeoRetin…), también esa
+const candidatos = p => { const w = sinTilde(p.producto).split(/\s+/)[0]; return (porMarca[marca(p.marca)] || []).concat(w !== marca(p.marca) && porMarca[w] ? porMarca[w] : []); };
 const out = {}; let directo = 0, nombre = 0, inci = 0, sin = 0;
 for(const p of TODOS){
   if(p.retirado || p.sin_verificar) continue;
-  let d = porId.get(p.id) || porId.get(String(p.id).replace(/-base$/, ""));
+  let d = porId.get(p.id) || porId.get(String(p.id).replace(/-base$/, "")) || porId.get(A_MANO[p.id]);
   if(d) directo++;
   else {
     const t = tok(p.producto); let mejor = null, m = 0;
-    for(const x of porMarca[marca(p.marca)] || []){ const j = jac(t, x.t); if(j > m){ m = j; mejor = x.d; } }
+    for(const x of candidatos(p)){ const j = jac(t, x.t); if(j > m){ m = j; mejor = x.d; } }
     if(mejor && m >= .6){ d = mejor; nombre++; }
     else {
       // Misma marca y mismos primeros ingredientes: es el mismo producto con otro nombre
       const c = cabeza(p.inci_completo); let mi = null, mj = 0;
       // o, si no, la misma fórmula (≥ 90 % de los primeros ingredientes) del mismo tipo con otro nombre comercial; ≥ 70 % si el nombre se parece
       const fam = familia(p.categoria);
-      if(c.size >= 8) for(const x of porMarca[marca(p.marca)] || []){
+      if(c.size >= 8) for(const x of candidatos(p)){
         if(!x.c || x.c.size < 8 || familiaWeb(x.d.t) !== fam) continue;
         const j = jac(c, x.c), jn = jac(t, x.t);
         if((j >= .9 || (j >= .7 && jn >= .2)) && j + jn / 10 > mj){ mj = j + jn / 10; mi = x.d; }
