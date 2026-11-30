@@ -2,7 +2,7 @@
 /* WEB PARA CONSUMIDORA: une cada producto del motor online con su ficha en hugosbeautyproject.com (Hugo, 30/11: «tienes una web llena de
    productos con INCI, explicación de ingredientes, problemas, puntuaciones… conéctalo»).
    Lee public/productos/datos.json del repo web-marca-personal (el buscador de la tienda: 3.412 productos con su nota por problema).
-   Uso: node scripts/online/enlaces-web.cjs ../web-marca-personal   → src/server/motorOnline/web-hbp.json */
+   Uso: node scripts/online/enlaces-web.cjs ../web-marca-personal  (con la rama de la tienda que se vaya a publicar)   → src/server/motorOnline/web-hbp.json */
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
@@ -23,6 +23,8 @@ for(const f of fs.readdirSync(path.join(WEB, "lib/tienda/productos"))) for(const
 const ing = s => sinTilde(s).replace(/\(.*?\)/g, "").replace(/\b(aqua|eau)\b/g, "water").replace(/[^a-z0-9]+/g, " ").trim();
 const lista = l => (Array.isArray(l) ? l : String(l || "").split(",")).flatMap(x => String(x).split(" / ").slice(0, 1)).map(ing).filter(Boolean);
 const cabeza = l => new Set(lista(l).slice(0, 15));
+const familia = c => c === "spf" ? "solar" : c === "limpiador" ? "limpiador" : c === "contorno" ? "contorno" : "otro";
+const familiaWeb = t => /solar/i.test(t) ? "solar" : /limpiador/i.test(t) ? "limpiador" : /contorno/i.test(t) ? "contorno" : "otro";
 const porId = new Map(D.map(d => [d.i, d])), porMarca = {};
 for(const d of D) (porMarca[marca(d.m)] = porMarca[marca(d.m)] || []).push({d, t: tok(d.n), c: INCI_WEB.has(d.i) ? cabeza(INCI_WEB.get(d.i)) : null});
 const out = {}; let directo = 0, nombre = 0, inci = 0, sin = 0;
@@ -35,9 +37,15 @@ for(const p of TODOS){
     for(const x of porMarca[marca(p.marca)] || []){ const j = jac(t, x.t); if(j > m){ m = j; mejor = x.d; } }
     if(mejor && m >= .6){ d = mejor; nombre++; }
     else {
-      // Misma marca, mismos 15 primeros ingredientes (≥ 85 %) y algo de nombre en común: es el mismo producto con otro nombre
+      // Misma marca y mismos primeros ingredientes: es el mismo producto con otro nombre
       const c = cabeza(p.inci_completo); let mi = null, mj = 0;
-      if(c.size >= 8) for(const x of porMarca[marca(p.marca)] || []){ if(!x.c || x.c.size < 8) continue; const j = jac(c, x.c); if(j >= .9 && jac(t, x.t) >= .3 && j > mj){ mj = j; mi = x.d; } }
+      // o, si no, la misma fórmula (≥ 90 % de los primeros ingredientes) del mismo tipo con otro nombre comercial; ≥ 70 % si el nombre se parece
+      const fam = familia(p.categoria);
+      if(c.size >= 8) for(const x of porMarca[marca(p.marca)] || []){
+        if(!x.c || x.c.size < 8 || familiaWeb(x.d.t) !== fam) continue;
+        const j = jac(c, x.c), jn = jac(t, x.t);
+        if((j >= .9 || (j >= .7 && jn >= .2)) && j + jn / 10 > mj){ mj = j + jn / 10; mi = x.d; }
+      }
       if(mi){ d = mi; inci++; } else { sin++; continue; }
     }
   }
