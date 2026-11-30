@@ -198,7 +198,7 @@ const ACT_ASPECTO = {
 };
 const FUERTES = ["retinal", "retinol", "esteres_retinilo", "hpr", "glicolico", "lactico", "mandelico", "salicilico", "azelaico", "vitc_pura", "tranexamico", "thiamidol", "bakuchiol"];
 function revisar(c, res, M){
-  const { lleva, estado, aDosis, RETINOIDES } = M.AC;
+  const { lleva, estado, aDosis, RETINOIDES, perfumeTraza } = M.AC;
   const f = [];
   const emb = c.sexo !== "hombre" && c.embarazo !== "no";
   const nb = k => c.notas[k];
@@ -297,6 +297,9 @@ function revisar(c, res, M){
     if((nb("rojez") < 55 || c.reactiva !== "nunca") && !(o._veto && o._veto.perfume)) for(const x of ps.filter(x => x.s.slot !== "S" && (x.p.fragancia === true || lleva(x.p, "perfume")))){
       // Hugo, 25/11 (pregunta 1): con reactividad «a veces» y sin rojez marcada, el sérum activo con perfume vale si lleva su aviso
       if(c.reactiva === "a_veces" && nb("rojez") >= 55 && /^serum/.test(x.s.slot) && o.avisos.some(a => a.includes(x.p.producto) && /perfume/.test(a))) continue;
+      // Hugo, 30/11 (caso T1-27): «si lleva muy muy poco perfume no pasa nada». Perfume en traza (tras la línea del 1 %) en el sérum, con su aviso,
+      // vale también con rojez leve (45-54); con rojez <45 o piel que reacciona siempre, sigue contando
+      if(c.reactiva === "a_veces" && nb("rojez") >= 45 && /^serum/.test(x.s.slot) && perfumeTraza(x.p) && o.avisos.some(a => a.includes(x.p.producto) && /perfume/.test(a))) continue;
       add("MENOR", "perfume con rojez o reactividad", x.p.producto); }
   }
   // receta: las tres rutinas iguales

@@ -6,7 +6,7 @@ const CFG = require("./config.js");
 const {CATALOGO, HUECO_H} = require("./catalogo.js");
 // SkinRead: el catálogo que ve el motor se puede limitar al stock de una farmacia (calcularCon)
 let LISTA = null;
-const {RETINOIDES, ACIDOS, nombre, estado, lleva, aDosis, n, aceitesEsenciales} = require("./activos.js");
+const {RETINOIDES, ACIDOS, nombre, estado, lleva, aDosis, n, aceitesEsenciales, perfumeTraza} = require("./activos.js");
 /* Sistema de fragancias (Hito 1, propuesta 11): perfumado = «parfum» o ficha con fragancia; fragante = además, aceites esenciales.
    «fragante» se usa donde la piel reacciona o la clienta declara que el perfume le sienta mal; «perfumado», en lo demás. */
 const perfumado = p => p.fragancia === true || lleva(p, "perfume");
@@ -962,7 +962,7 @@ function candidatos(h, ctx){
     base += p._preferencia || 0;   // SkinRead: lo que la farmacia tiene en stock va antes que lo que tendría que pedir
     for(const [k, w] of Object.entries(r.bonus_activos || {})) if(lleva(p, k)) base += w;   // SkinRead: puntos de las reglas de la foto (reglas-foto.json)
     // lo que resta sin vetar
-    if(c.reactiva_a_veces && fragante(p)) base -= .3;
+    if(c.reactiva_a_veces && fragante(p)) base -= /^serum/.test(h.slot) && perfumeTraza(p) ? .1 : .3;   // Hugo (30/11): perfume en traza en el sérum, resta poco
     if((c.piel === "seca" || c.sequedad_activa) && (p.alcohol_denat === true)) base -= .25;
     if(p.fragancia === false) base += .05;
     base += (p.transparencia || 0) / 100 + (p.evidencia_producto || 0) / 100;
