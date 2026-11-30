@@ -697,6 +697,9 @@ function rangoPara(k, deseo, r){
     if(r && r.retinoide_exp === "tolera") return fragil || (deseo && deseo.leve) ? R.retinal_intermedio : R.retinal_retinizada;
     return R.retinal_inicio; }
   if(k === "niacinamida") return deseo && deseo.k === "sebo" ? R.niacinamida.sebo : R.niacinamida.resto;
+  // Hito 2, propuesta 12 (30/11): en el embarazo el azelaico es el activo con datos (Bozzo 2011, también el medicamento al 15-20 %); se admite hasta el 20 %
+  // para que haya un tratamiento principal con datos. Fuera del embarazo el rango sigue en 8-10 % (subirlo cambiaba la mitad de las rutinas: decisión aparte)
+  if(k === "azelaico" && r && r.embarazo === "si") return [R.azelaico[0], 20];
   return {vitc_pura: R.vitc_pura, vitc_derivados: R.vitc_derivados, retinol: R.retinol, retinal: R.retinal, bakuchiol: R.bakuchiol, glicolico: R.glicolico, lactico: R.lactico, salicilico: R.salicilico, azelaico: R.azelaico, tranexamico: R.tranexamico, thiamidol: R.thiamidol}[k] || null;
 }
 const ureaBaja = p => { const e = estado(p).urea; return !!e && ((e.estado === "declarada" && e.pct < 5) || e.estado === "tras_linea"); };
@@ -866,7 +869,7 @@ function candidatos(h, ctx){
       // piel que reacciona a menudo (Hugo, 25/11, pregunta 4): retinoide solo en una fórmula que también calme o repare (bisabolol, pantenol, ceramidas, niacinamida, centella, ectoína)
       if(RETINOIDES.includes(k) && r.reactiva === "siempre" && !["bisabolol", "pantenol", "ceramidas", "niacinamida", "centella", "ectoina"].some(x => lleva(p, x))) continue;
       if(h.deseo.k === "retinoide" && LIM(r).retinoide && (k !== LIM(r).retinoide.activo || !cumpleTopeRet(p, LIM(r).retinoide))) continue;   // tope de la regla P-03: solo retinal con % declarado ≤0,05
-      activo = k; base = (c.embarazo && h.slot === "serum1" && (EMB[k] || {}).embarazo === "sin_datos" ? 0 : 1) + dosis.ok + (ep ? (ep.control === false ? .1 : .2) : dosis.tipo === "estudiada" ? .2 : 0); cubre.push(h.deseo.f);
+      activo = k; base = (c.embarazo && !c.lactancia && h.slot === "serum1" && (EMB[k] || {}).embarazo === "sin_datos" ? 0 : 1) + dosis.ok + (ep ? (ep.control === false ? .1 : .2) : dosis.tipo === "estudiada" ? .2 : 0); cubre.push(h.deseo.f);
       // Paso 1: lo que esta piel necesita de este ingrediente (tabla ingrediente × aspecto)
       if(ctx.ing){ const x = ctx.ing.ranking.find(y => y.k === k); let pts = x ? x.puntos : 0;
         // Hito 2, propuesta 20: la evidencia del azelaico en la rojez es del medicamento al 15-20 %; por debajo, o sin % declarado, cuenta la mitad para la rojez
