@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SkinRead",
+  title: "Hugo’s Skin Read",
   description: "Consejo dermocosmético con el stock de tu farmacia",
 };
 

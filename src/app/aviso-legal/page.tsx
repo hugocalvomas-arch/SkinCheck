@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { PaginaLegal } from '@/components/web/PaginaLegal'
 import { TITULAR } from '@/lib/titular'
 
-export const metadata = { title: 'Aviso legal · SkinRead' }
+export const metadata = { title: 'Aviso legal · Hugo’s Skin Read' }
 
 // Ley 34/2002 (LSSI), art. 10. Texto base pendiente de validar por el asesor legal.
 export default function AvisoLegal() {
@@ -16,7 +16,7 @@ export default function AvisoLegal() {
         <li>Email: {TITULAR.email}</li>
       </ul>
       <h2>Objeto</h2>
-      <p>Esta web presenta SkinRead, un servicio de análisis cosmético de la piel con inteligencia artificial y recomendación de productos para farmacias. SkinRead no presta servicios médicos ni realiza diagnósticos: sus resultados son orientativos y no sustituyen la consulta con un profesional sanitario.</p>
+      <p>Esta web presenta Hugo’s Skin Read, un servicio de análisis cosmético de la piel con inteligencia artificial y recomendación de productos para farmacias. Hugo’s Skin Read no presta servicios médicos ni realiza diagnósticos: sus resultados son orientativos y no sustituyen la consulta con un profesional sanitario.</p>
       <h2>Uso de la web</h2>
       <p>Quien use esta web se compromete a hacerlo de forma lícita. El acceso al área de farmacias está reservado a usuarios autorizados.</p>
       <h2>Propiedad intelectual</h2>

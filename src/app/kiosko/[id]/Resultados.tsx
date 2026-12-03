@@ -560,7 +560,7 @@ function PasoLlevar({ res, rut, foto, farmacia, nivel, emailActivo }: { res: any
   const manana = productos.filter((p: any) => p.turno === 'AM' || p.turno === 'AMPM')
   const noche = productos.filter((p: any) => p.turno === 'PM' || p.turno === 'AMPM')
   async function generarQr() {
-    const lineas = [`Mi rutina SkinRead (${farmacia})`, '']
+    const lineas = [`Mi rutina Hugo’s Skin Read (${farmacia})`, '']
     if (manana.length) lineas.push('Mañana:', ...manana.map((p: any) => `- ${p.marca} ${p.producto}${p.bajo_pedido ? ' (bajo pedido)' : ''}`), '')
     if (noche.length) lineas.push('Noche:', ...noche.map((p: any) => `- ${p.marca} ${p.producto}${p.bajo_pedido ? ' (bajo pedido)' : ''}${p.frecuencia ? ` · ${p.frecuencia.toLowerCase()}` : ''}`), '')
     lineas.push(`Total: ${eur(rut.total)}`, res.codigo ? `Código de revisión: ${res.codigo}. Vuelve en 4 semanas para comparar.` : 'Repite el análisis en 4 semanas para comparar.')
