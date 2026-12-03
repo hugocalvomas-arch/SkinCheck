@@ -155,7 +155,7 @@ export function Recorrido({ sesion }: { sesion: string }) {
         )}
         {paso === 'analizando' && <Analizando foto={foto} />}
         {paso === 'resultado' && res && (
-          <Informe res={res} foto={fotoVista} farmacia="SkinRead" emailActivo={false} online={{ sesion }}
+          <Informe res={res} foto={fotoVista} farmacia="Hugo’s Skin Read" emailActivo={false} online={{ sesion }}
             simulacion={res.prueba ? { antes: '/ejemplos/antes.jpg', despues: '/ejemplos/despues.jpg' } : undefined}
             onFin={() => router.push('/piel')} />
         )}

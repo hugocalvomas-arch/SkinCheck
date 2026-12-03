@@ -20,7 +20,7 @@ export function Ejemplo({ res }: { res: any }) {
       </header>
       <main className="flex-1 flex">
         <Informe res={res} foto="/ejemplos/mapas/foto.webp" simulacion={{ antes: '/ejemplos/antes.jpg', despues: '/ejemplos/despues.jpg' }}
-          farmacia="SkinRead" emailActivo={false} online={{ sesion: 'ejemplo' }} onFin={() => router.push('/piel')} />
+          farmacia="Hugo’s Skin Read" emailActivo={false} online={{ sesion: 'ejemplo' }} onFin={() => router.push('/piel')} />
       </main>
     </div>
   )

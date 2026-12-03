@@ -154,7 +154,7 @@ p + p { margin-top: 2mm; }
 .barra button { font: 600 14px var(--sans); background: #35BFAE; color: #0A2731; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
 `
 
-const LOGO = (alto = 9) => `<div style="display:flex;align-items:center;gap:2.4mm"><svg viewBox="0 0 40 40" style="height:${alto}mm;width:auto"><rect x="1" y="1" width="38" height="38" rx="10" fill="#0F3E4C"/><path d="M12 13v-3h3M25 10h3v3M28 27v3h-3M15 30h-3v-3" stroke="#35BFAE" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M22 12c-4 0-6 3-6 6l-2 3 2 1v3c0 1.5 1 2 2.5 2H21v2" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 21h20" stroke="#35BFAE" stroke-width="1.2"/></svg><div style="line-height:1.05"><div style="font-family:var(--serif);font-size:${alto * 1.2}pt;color:#0F3E4C">SkinRead</div><div style="font-size:${Math.max(5.5, alto * .6)}pt;letter-spacing:.16em;text-transform:uppercase;color:#848D95">Hugo’s Beauty Project</div></div></div>`
+const LOGO = (alto = 9) => `<div style="display:flex;align-items:center;gap:2.4mm"><svg viewBox="0 0 40 40" style="height:${alto}mm;width:auto"><rect x="1" y="1" width="38" height="38" rx="10" fill="#0F3E4C"/><path d="M12 13v-3h3M25 10h3v3M28 27v3h-3M15 30h-3v-3" stroke="#35BFAE" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M22 12c-4 0-6 3-6 6l-2 3 2 1v3c0 1.5 1 2 2.5 2H21v2" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 21h20" stroke="#35BFAE" stroke-width="1.2"/></svg><div style="line-height:1.05"><div style="font-family:var(--serif);font-size:${alto * 1.2}pt;color:#0F3E4C">Hugo’s Skin Read</div><div style="font-size:${Math.max(5.5, alto * .6)}pt;letter-spacing:.16em;text-transform:uppercase;color:#848D95">por Hugo’s Beauty Project</div></div></div>`
 
 const ICON: Record<string, string> = {
   limpiador: '<path d="M18 14h12l2 6v20a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V20z"/><path d="M21 14V9h6v5M27 9h4"/>',
@@ -392,7 +392,7 @@ export function htmlAtlas(d0: AtlasDatos, nivelClave: string, foto: string | nul
 
   const total = P.length
   const paginas = P.map((h, i) => h.replace('{{N}}', `${String(i + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`)).join('')
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tu estudio de piel · SkinRead</title>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tu estudio de piel · Hugo’s Skin Read</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>${CSS}</style></head><body>

@@ -9,7 +9,7 @@ import { BotonEmpezar } from './BotonEmpezar'
 import { AvisoPago } from './AvisoPago'
 
 export const metadata = {
-  title: 'SkinRead · Tu análisis de piel con IA por 5 €',
+  title: 'Hugo’s Skin Read · Tu análisis de piel con IA por 5 €',
   description: 'Hazte una foto con el móvil: la IA mide 11 aspectos de tu piel y te diseña una rutina entre más de 3.500 productos analizados por Hugo’s Beauty Project. Informe completo por 5 €.',
 }
 
@@ -45,7 +45,7 @@ export default function Inicio() {
       <Suspense fallback={null}><AvisoPago /></Suspense>
       <header className="sticky top-0 z-[var(--z-sticky-nav)] bg-papel border-b border-linea">
         <nav className="contenedor h-16 flex items-center gap-6" aria-label="Principal">
-          <Link href="/piel" aria-label="SkinRead, inicio"><Logo /></Link>
+          <Link href="/piel" aria-label="Hugo’s Skin Read, inicio"><Logo /></Link>
           <div className="ml-auto flex items-center gap-6">
             <Link href="/piel/ejemplo" className="hidden sm:inline text-[0.9375rem] text-tinta-2 hover:text-tinta whitespace-nowrap">Ver un ejemplo</Link>
             <BotonEmpezar grande={false} />
@@ -170,7 +170,7 @@ export default function Inicio() {
 
       <footer className="border-t border-linea">
         <div className="contenedor py-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-gris">
-          <span>© SkinRead</span>
+          <span>© Hugo’s Skin Read</span>
           <Link href="/piel/privacidad" className="hover:text-tinta">Privacidad</Link>
           <Link href="/aviso-legal" className="hover:text-tinta">Aviso legal</Link>
         </div>

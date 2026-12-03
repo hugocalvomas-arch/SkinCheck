@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { Recorrido } from './Recorrido'
 
-export const metadata: Metadata = { title: 'Tu análisis de piel · SkinRead', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Tu análisis de piel · Hugo’s Skin Read', robots: { index: false, follow: false } }
 // el análisis de la foto tarda entre 15 y 60 segundos
 export const maxDuration = 90
 

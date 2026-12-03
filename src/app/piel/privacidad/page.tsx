@@ -2,9 +2,9 @@ import { PaginaLegal } from '@/components/web/PaginaLegal'
 import { TITULAR } from '@/lib/titular'
 import { INTENTOS_POR_PAGO } from '@/server/pagoOnline'
 
-export const metadata = { title: 'Privacidad del análisis online · SkinRead' }
+export const metadata = { title: 'Privacidad del análisis online · Hugo’s Skin Read' }
 
-// RGPD arts. 13 y 9.2.a. Web para consumidora (30/11): aquí SkinRead es responsable. Pendiente de validar por el asesor legal.
+// RGPD arts. 13 y 9.2.a. Web para consumidora (30/11): aquí Hugo’s Skin Read es responsable. Pendiente de validar por el asesor legal.
 export default function Privacidad() {
   return (
     <PaginaLegal titulo="Privacidad del análisis de piel online" actualizado="30 de noviembre de 2026">
