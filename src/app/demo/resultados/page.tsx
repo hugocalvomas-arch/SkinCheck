@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Demo } from './Demo'
 
-export const metadata: Metadata = { title: 'SkinRead · Demo del resultado', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Hugo’s Skin Read · Demo del resultado', robots: { index: false, follow: false } }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false, themeColor: '#ffffff' }
 
 // Demostración del resultado del iPad con datos de ejemplo: cara generada con IA, mapas reales

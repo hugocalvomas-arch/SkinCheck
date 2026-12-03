@@ -171,9 +171,9 @@ export async function borrarSeguimiento(farmaciaId: string, consejoId: string) {
 }
 
 /**
- * Informe completo en PDF al email de la clienta. SkinRead no guarda el email; Resend conserva un registro del envío
+ * Informe completo en PDF al email de la clienta. Hugo’s Skin Read no guarda el email; Resend conserva un registro del envío
  * (en su cuenta, en EE. UU.), así que hay que contarlo en el aviso (AVISO_EMAIL).
- * Necesita RESEND_API_KEY y INFORME_REMITENTE (p. ej. "SkinRead <informe@tudominio.es>") en Vercel.
+ * Necesita RESEND_API_KEY y INFORME_REMITENTE (p. ej. "Hugo’s Skin Read <informe@tudominio.es>") en Vercel.
  */
 export async function enviarInformeEmail(consejoId: string, email: string, fotoCliente: string | null, nivel: string) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Revisa el email: parece que no está bien escrito.' }

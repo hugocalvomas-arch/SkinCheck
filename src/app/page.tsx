@@ -10,7 +10,7 @@ import { FormularioInfo } from '@/components/web/FormularioInfo'
 import { Logo } from '@/components/Logo'
 
 export const metadata = {
-  title: 'SkinRead · Análisis de piel con IA para farmacias',
+  title: 'Hugo’s Skin Read · Análisis de piel con IA para farmacias',
   description: 'Análisis facial con IA en el mostrador: 11 parámetros de la piel, simulación del antes y después y una rutina con el stock de tu farmacia.',
 }
 
@@ -48,7 +48,7 @@ const ACTIVOS: [string, string][] = [
 
 const PREGUNTAS: [string, string][] = [
   ['¿Tengo que comprar algún aparato?', 'No. Funciona en el navegador de cualquier iPad con cámara frontal. Lo dejas en el mostrador y listo.'],
-  ['¿Funciona con mi programa de gestión?', 'Exportas el stock en Excel o CSV desde Farmatic, Nixfarma, Unycop u otro programa y lo subes. SkinRead reconoce las columnas y recuerda tu formato para la próxima vez.'],
+  ['¿Funciona con mi programa de gestión?', 'Exportas el stock en Excel o CSV desde Farmatic, Nixfarma, Unycop u otro programa y lo subes. Hugo’s Skin Read reconoce las columnas y recuerda tu formato para la próxima vez.'],
   ['¿Qué pasa con las fotos de las clientas?', 'No se piden nombres. La foto se envía al servicio de análisis (Perfect Corp), que la borra en un plazo de 30 días. Solo se guarda en la farmacia si la clienta lo acepta aparte, 35 días, para enseñarle el antes y el después en su revisión. Las respuestas y puntuaciones se guardan sin nombre 12 meses.'],
   ['¿Es un diagnóstico médico?', 'No. Es un análisis cosmético orientativo. Si las respuestas indican algo que necesita consulta, la pantalla lo recomienda en lugar de vender.'],
   ['¿Puedo cobrar el análisis a la clienta?', 'Sí, lo decides tú. Puedes cobrarlo como servicio, descontarlo de la compra o regalarlo.'],
@@ -67,7 +67,7 @@ export default function Inicio() {
     <div className="bg-papel">
       <header className="sticky top-0 z-[var(--z-sticky-nav)] bg-papel border-b border-linea">
         <nav className="contenedor h-16 flex items-center gap-8" aria-label="Principal">
-          <Link href="/" aria-label="SkinRead, inicio"><Logo /></Link>
+          <Link href="/" aria-label="Hugo’s Skin Read, inicio"><Logo /></Link>
           <div className="hidden lg:flex items-center gap-7 text-[0.9375rem] text-tinta-2 whitespace-nowrap">
             <a href="#como" className="hover:text-tinta">Cómo funciona</a>
             <a href="#tecnologia" className="hover:text-tinta">Tecnología</a>
@@ -121,7 +121,7 @@ export default function Inicio() {
           <div className="contenedor">
             <div className="rejilla gap-y-5 items-end border-t border-linea pt-[var(--section-gap-s)]">
               <h2 className="col-span-12 lg:col-span-6 titulo-seccion">La misma IA que usan las grandes marcas de dermocosmética</h2>
-              <p className="col-span-12 lg:col-span-5 lg:col-start-8 lead">El análisis lo hace la tecnología de Perfect Corp, empresa que cotiza en la Bolsa de Nueva York, validada por el Departamento de Dermatología de la Wake Forest School of Medicine con el mismo aparato que usa SkinRead: un iPad.</p>
+              <p className="col-span-12 lg:col-span-5 lg:col-start-8 lead">El análisis lo hace la tecnología de Perfect Corp, empresa que cotiza en la Bolsa de Nueva York, validada por el Departamento de Dermatología de la Wake Forest School of Medicine con el mismo aparato que usa Hugo’s Skin Read: un iPad.</p>
             </div>
             <figure className="mt-16 m-0">
               <ul className="grid grid-cols-2 md:grid-cols-4 gap-3 list-none p-0 m-0">
@@ -303,7 +303,7 @@ export default function Inicio() {
           <p className="text-[length:var(--text-2xl)] font-semibold tracking-[-0.03em] max-w-[24ch] leading-tight">Consejo dermocosmético con el stock de tu farmacia.</p>
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-sobre-marca/20 pt-6 text-sm">
             <Logo claro />
-            <span className="text-sobre-marca-suave">© 2026 SkinRead</span>
+            <span className="text-sobre-marca-suave">© 2026 Hugo’s Skin Read</span>
             <Link href="/login" className="sm:ml-auto hover:underline underline-offset-4">Acceso farmacias</Link>
             <a href="#contacto" className="hover:underline underline-offset-4">Pedir información</a>
             <Link href="/privacidad" className="hover:underline underline-offset-4">Privacidad</Link>
