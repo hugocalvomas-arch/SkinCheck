@@ -33,6 +33,8 @@ export async function crearPago(origen: string): Promise<string> {
     'line_items[0][price_data][currency]': 'eur',
     'line_items[0][price_data][unit_amount]': String(PRECIO_CENTIMOS),
     'line_items[0][price_data][product_data][name]': 'Análisis de piel con IA y rutina personalizada',
+    // Stripe Managed Payments (Stripe cobra y declara el IVA) exige un código de impuesto: IA en la nube para uso personal
+    'line_items[0][price_data][product_data][tax_code]': 'txcd_10105001',
     'line_items[0][price_data][product_data][description]': 'Hugo’s Skin Read: informe de 11 aspectos de tu piel y rutina personalizada elegida entre más de 3.500 productos analizados.',
     success_url: `${origen}/piel/analisis?pago={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origen}/piel`,

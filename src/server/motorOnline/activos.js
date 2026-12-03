@@ -46,6 +46,8 @@ const A = {
   perfume: [["parfum", "fragrance"], "-", "perfume"],
   alcohol: [["alcohol denat", "sd alcohol"], "-", "alcohol"],
   mentol: [["menthol", "camphor"], "-", "mentol o alcanfor"],
+  // Espículas (esponja hidrolizada): microagujas que pinchan la piel. Fuera con rojez, piel reactiva, barrera dañada o tras un tratamiento (03/12)
+  espiculas: [["hydrolyzed sponge", "spongilla"], "-", "espículas"],
   // Hito 1, propuesta 11 (Hugo, 27/11): aceites esenciales, dentro del sistema de fragancias. Se detectan por la planta + «oil» (ver AE_PLANTAS);
   // no se tratan como un «parfum» en todo: solo cuentan con piel que reacciona, rojez fija o intolerancia al perfume declarada, y se nombra cuál lleva
   aceite_esencial: [[], "-", "aceites esenciales"]

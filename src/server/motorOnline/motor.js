@@ -112,7 +112,7 @@ function detectar(r){
   for(const id of r.problemas_extra || []) if(PROBLEMAS[id]) P.add(id);
   if(!P.size) P.add("P31");
   if(r.edad === "40-49" || r.edad === "50+"){ if(pre.includes("granos") && tiene(r, "granos_adulto", "debut_adulto")) d("suave", "Acné que empieza pasados los 40 conviene consultarlo."); }
-  if(r.receta === "si") der.push({nivel: "consulta", texto: "Para elegir los productos más adecuados, vamos a revisar contigo el tratamiento que utilizas actualmente."});
+  if(r.receta === "si") der.push({nivel: "consulta", texto: "Como usas un tratamiento con receta, te damos solo una rutina suave que lo acompaña. Enséñasela a tu médico o dermatólogo antes de empezar."});
   // Hito 1, propuesta 8 (Hugo, 27/11): tratamiento en consulta en las últimas 2 semanas. Se pregunta cuál y cuándo; no se inventan plazos de recuperación.
   // Peeling, láser, microagujas o uno que no sabe nombrar: rutina suave sin activos hasta que lo autorice quien lo hizo. Limpieza facial: rutina normal y aviso.
   { const PROC = CFG.procedimientos, x = PROC[r.procedimiento];
@@ -145,13 +145,13 @@ function condiciones(r, P){
     v(["thiamidol"], c.lactancia ? "Sin datos de seguridad durante la lactancia: por prudencia, mejor el ácido azelaico." : "Sin datos de seguridad en el embarazo: por prudencia, mejor el ácido azelaico.");   // revisión de 2025 (biblioteca de criterio, 25/11)
   }
   if(c.menor18) v(RETINOIDES.concat("bakuchiol"), "Con menos de 18 años no se usan retinoides ni rutina antiedad.");
-  if(c.rojez) v(["glicolico", "lactico", "mandelico", "salicilico", "lha", "urea", "alcohol", "perfume", "mentol"], "Con rojez fija, los ácidos fuertes, el alcohol, el perfume y el mentol la empeoran.");
-  if(c.reactiva) v(["glicolico", "lactico", "mandelico", "salicilico", "lha", "alcohol", "perfume"], "Tu piel reacciona con facilidad: sin exfoliantes fuertes, alcohol ni perfume.");
+  if(c.rojez) v(["glicolico", "lactico", "mandelico", "salicilico", "lha", "urea", "alcohol", "perfume", "mentol", "espiculas"], "Con rojez fija, los ácidos fuertes, el alcohol, el perfume, el mentol y las espículas la empeoran.");
+  if(c.reactiva) v(["glicolico", "lactico", "mandelico", "salicilico", "lha", "alcohol", "perfume", "espiculas"], "Tu piel reacciona con facilidad: sin exfoliantes fuertes, alcohol, perfume ni espículas.");
   if(r.reactiva === "siempre") v(["vitc_pura"], "Tu piel reacciona a menudo: la vitamina C pura escuece; mejor un derivado estable.");
-  if(c.barrera) v(RETINOIDES.concat(ACIDOS, ["vitc_pura", "azelaico", "perfume"]), "Ahora tu piel tiene que recuperarse: sin retinoides, ácidos, vitamina C pura ni perfume.");
+  if(c.barrera) v(RETINOIDES.concat(ACIDOS, ["vitc_pura", "azelaico", "perfume", "espiculas"]), "Ahora tu piel tiene que recuperarse: sin retinoides, ácidos, vitamina C pura, perfume ni espículas.");
   // Propuesta 8: después de un peeling, un láser, microagujas o un tratamiento que no sabe nombrar, ningún activo hasta que lo autorice quien lo hizo
   c.procedimiento = !!(CFG.procedimientos[r.procedimiento] || {}).recuperacion;
-  if(c.procedimiento) v(RETINOIDES.concat(ACIDOS, ["azelaico", "vitc_pura", "vitc_derivados", "bakuchiol", "tranexamico", "thiamidol", "arbutina", "kojico", "perfume", "alcohol", "mentol"]), "Después de un tratamiento en consulta, no pongo activos ni perfume hasta que quien te lo hizo te diga que puedes.");
+  if(c.procedimiento) v(RETINOIDES.concat(ACIDOS, ["azelaico", "vitc_pura", "vitc_derivados", "bakuchiol", "tranexamico", "thiamidol", "arbutina", "kojico", "perfume", "alcohol", "mentol", "espiculas"]), "Después de un tratamiento en consulta, no pongo activos ni perfume hasta que quien te lo hizo te diga que puedes.");
   // Receta (decisión P-01 de Hugo, 24/11): sin activos encima de un tratamiento que no conocemos; lo revisa el farmacéutico
   if(c.receta) v(RETINOIDES.concat(ACIDOS, ["azelaico", "vitc_pura", "bakuchiol", "tranexamico", "thiamidol", "arbutina", "kojico"]), "Mientras sigas un tratamiento con receta, no pongo activos encima: primero lo revisamos contigo.");
   for(const s of r.sienta || []){
@@ -460,7 +460,7 @@ function pauta(r, P, c, veto, modo){
     if((r._excluir || []).includes(x.k)) continue;
     if((r._esperan || []).includes(x.k)){ if(!fuera.some(f => f.k === x.k)) fuera.push({k: x.k, que: nombreDeseo(x.k), por: "Un sérum por momento del día: no cabe sin quitarte algo que ya llevas. Es el siguiente paso."}); continue; }
     if(hPrev && !r._previo.serums.includes(x.k) && aDosis(hPrev, "niacinamida") && (x.activos || (deseoDe(x.k) || {}).activos || []).every(a => a === "niacinamida") && ((deseoDe(x.k) || {}).activos || []).length){ enHidratante.push({k: x.k, que: nombreDeseo(x.k), por: "Va en la hidratante.", acts: ["niacinamida"]}); continue; }
-    if(c.barrera || c.receta){ if(!fuera.some(f => f.k === x.k)) fuera.push({k: x.k, que: nombreDeseo(x.k), por: c.receta ? "Con un tratamiento con receta, limpiador, hidratante y solar. Los tratamientos se eligen después de revisar contigo lo que usas." : "Mientras la piel se recupera, nada más que limpiador, hidratante y solar. Entrará después, de uno en uno."}); continue; }
+    if(c.barrera || c.receta){ if(!fuera.some(f => f.k === x.k)) fuera.push({k: x.k, que: nombreDeseo(x.k), por: c.receta ? "Con un tratamiento con receta, solo limpiador, hidratante y solar. Cualquier tratamiento más, consúltalo antes con tu médico o dermatólogo." : "Mientras la piel se recupera, nada más que limpiador, hidratante y solar. Entrará después, de uno en uno."}); continue; }
     if(serums.length >= maxSerums){ if(!fuera.some(f => f.k === x.k)) fuera.push({k: x.k, que: nombreDeseo(x.k), por: N0 < 5 || !r._escalado ? (N0 < 6 ? "En esta rutina ya no cabe. Entraría en una con más pasos." : "No cabe sin sumar demasiados activos.") : c.reactiva || c.rojez || r.reactiva === "siempre" ? "Con piel que reacciona o con rojez, no más activos a la vez. Entra cuando toleres los anteriores." : "No cabe sin pasar de 6 productos: es el siguiente paso, cuando toleres bien esta rutina."}); continue; }
     const d = Object.assign({k: x.k, por: x.por}, deseo(x.k));
     if(x.activos){ d.activos = x.activos.filter(a => !veto[a]); d.restringido = !x.leve; }
@@ -1113,7 +1113,7 @@ function calcular(r){
     const excl = (r._excluir || []).concat(vacio.deseo.k);
     const pa2 = pauta(Object.assign({}, r, {_excluir: excl}), P, c, veto, modo);
     if(!pa2.serums.length && pa.serums.length > 1) break;
-    sinProd.push({k: vacio.deseo.k, que: nombreDeseo(vacio.deseo.k), por: el0.repetidos && el0.repetidos.has(vacio.deseo.k) ? "Su activo ya va en otro sérum de tu rutina: no hace falta repetirlo." : "Ahora mismo no lo tenemos en la farmacia en una versión adecuada para tu piel. Pregunta en el mostrador: pueden pedírtelo."});
+    sinProd.push({k: vacio.deseo.k, que: nombreDeseo(vacio.deseo.k), por: el0.repetidos && el0.repetidos.has(vacio.deseo.k) ? "Su activo ya va en otro sérum de tu rutina: no hace falta repetirlo." : "Entre los productos analizados no hay ahora una versión adecuada para tu piel."});
     pa2.fuera = sinProd.concat(pa2.fuera.filter(f => !sinProd.some(x => x.que === f.que)));
     pa = pa2; r = Object.assign({}, r, {_excluir: excl});
   }
