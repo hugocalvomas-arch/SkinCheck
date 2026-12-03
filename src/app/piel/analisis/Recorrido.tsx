@@ -141,7 +141,7 @@ export function Recorrido({ sesion }: { sesion: string }) {
         {paso === 'menor' && (
           <Bloque>
             <h2 className="titulo">Con menos de 14 años, mejor en persona</h2>
-            <p className="texto max-w-xl">Pide consejo en una farmacia o a tu dermatólogo, junto a un adulto. Escríbenos y te devolvemos los 5 €.</p>
+            <p className="texto max-w-xl">Pide consejo en una farmacia o a tu dermatólogo, junto a un adulto. Escríbenos y te devolvemos lo que pagaste.</p>
             <Link href="/piel" className="boton">Volver al inicio</Link>
           </Bloque>
         )}

@@ -1,8 +1,16 @@
 // Pago de la web para consumidora con Stripe Checkout, sin SDK: dos llamadas a la API REST.
 // Necesita STRIPE_SECRET_KEY en Vercel. Sin ella, la web enseña el ejemplo y avisa de que el pago aún no está activo.
 
-export const PRECIO_CENTIMOS = 500
-export const PRECIO_TEXTO = '5 €'
+// Precio de lanzamiento (Hugo, 03/12): 7,99 € hasta el 1 de marzo de 2027; después, 12,99 € (sin precio tachado ni «antes/ahora»).
+// El 1 de marzo hay que cambiar PRECIO a DESPUES (o mover la fecha) y publicar: la web se genera estática y no cambia sola.
+const LANZAMIENTO = { centimos: 799, texto: '7,99 €' }
+const DESPUES = { centimos: 1299, texto: '12,99 €' }
+const FECHA_SUBIDA_TEXTO = '1 de marzo de 2027'
+const PRECIO = LANZAMIENTO
+/** Precio que se cobra hoy */
+export const precioHoy = () => PRECIO
+/** Texto bajo el botón */
+export const notaPrecio = () => (PRECIO === LANZAMIENTO ? `Precio de lanzamiento: ${LANZAMIENTO.texto}. A partir del ${FECHA_SUBIDA_TEXTO}, ${DESPUES.texto}.` : `Precio: ${DESPUES.texto}.`)
 /** Intentos de análisis por pago, por si la foto sale mal. Cada intento gasta unidades de Perfect Corp. */
 export const INTENTOS_POR_PAGO = 3
 
@@ -31,7 +39,7 @@ export async function crearPago(origen: string): Promise<string> {
     locale: 'es',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'eur',
-    'line_items[0][price_data][unit_amount]': String(PRECIO_CENTIMOS),
+    'line_items[0][price_data][unit_amount]': String(precioHoy().centimos),
     'line_items[0][price_data][product_data][name]': 'Análisis de piel con IA y rutina personalizada',
     // Stripe Managed Payments (Stripe cobra y declara el IVA) exige un código de impuesto: IA en la nube para uso personal
     'line_items[0][price_data][product_data][tax_code]': 'txcd_10105001',
@@ -48,7 +56,7 @@ export async function pagoHecho(sesion: string): Promise<boolean> {
   if (!pagoActivo() || !sesionValida(sesion)) return false
   try {
     const s = await stripe(`checkout/sessions/${encodeURIComponent(sesion)}`)
-    return s.payment_status === 'paid' && s.amount_total >= PRECIO_CENTIMOS && s.currency === 'eur'
+    return s.payment_status === 'paid' && s.amount_total >= LANZAMIENTO.centimos && s.currency === 'eur'
   } catch {
     return false
   }

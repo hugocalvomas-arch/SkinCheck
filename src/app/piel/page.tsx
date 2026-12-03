@@ -7,16 +7,17 @@ import { VideoAnalisis } from '@/components/web/VideoAnalisis'
 import { AntesDespues } from '@/components/web/AntesDespues'
 import { BotonEmpezar } from './BotonEmpezar'
 import { AvisoPago } from './AvisoPago'
+import { notaPrecio } from '@/server/pagoOnline'
 
 export const metadata = {
-  title: 'Hugo’s Skin Read · Tu análisis de piel con IA por 5 €',
-  description: 'Hazte una foto con el móvil: la IA mide 11 aspectos de tu piel y te diseña una rutina entre más de 3.500 productos analizados por Hugo’s Beauty Project. Informe completo por 5 €.',
+  title: 'Hugo’s Skin Read · Tu análisis de piel con IA',
+  description: 'Hazte una foto con el móvil: la IA mide 11 aspectos de tu piel y te diseña una rutina entre más de 3.500 productos analizados por Hugo’s Beauty Project. Informe completo y rutina a medida.',
 }
 
 // Web para consumidora (Hugo, 30/11): lo más fácil y didáctica posible. Una sola acción: hacerse el análisis.
 
 const PASOS: { n: string; t: string; d: string }[] = [
-  { n: '1', t: 'Pagas 5 € y respondes unas preguntas', d: 'Tu edad, si estás embarazada, si usas algún tratamiento… Así la rutina es segura para ti. Menos de un minuto.' },
+  { n: '1', t: 'Pagas y respondes unas preguntas', d: 'Tu edad, si estás embarazada, si usas algún tratamiento… Así la rutina es segura para ti. Menos de un minuto.' },
   { n: '2', t: 'Te haces una foto con el móvil', d: 'La cámara te guía con un óvalo y dispara sola cuando la luz y la posición están bien. Cara lavada y sin maquillaje.' },
   { n: '3', t: 'Recibes tu informe al momento', d: 'Cómo está tu piel, qué cuidar primero y tu rutina de mañana y noche, con cada producto explicado. Te lo descargas en PDF.' },
 ]
@@ -64,7 +65,7 @@ export default function Inicio() {
                 <BotonEmpezar />
                 <Link href="/piel/ejemplo" className="enlace whitespace-nowrap">Ver un informe de ejemplo</Link>
               </div>
-              <p className="text-sm text-gris m-0">Pago único de 5 €. Sin suscripción y sin instalar nada.</p>
+              <p className="text-sm text-gris m-0">{notaPrecio()} Pago único, sin suscripción y sin instalar nada.</p>
             </div>
             <div className="col-span-12 lg:col-span-7"><VideoAnalisis /></div>
           </div>
@@ -91,7 +92,7 @@ export default function Inicio() {
           <div className="contenedor">
             <div className="rejilla gap-y-10 border-t border-linea pt-[var(--section-gap-s)]">
               <div className="col-span-12 lg:col-span-5 grid gap-5 content-start">
-                <h2 className="titulo-seccion">Qué recibes por 5 €</h2>
+                <h2 className="titulo-seccion">Qué recibes</h2>
                 <figure className="m-0 grid gap-2 max-w-[26rem]">
                   <Image src="/ejemplos/mapas/foto.webp" alt="Ejemplo de foto analizada, con las zonas de la piel marcadas" width={900} height={1125} className="w-full h-auto rounded-[var(--radius-card)] bg-suave" />
                   <figcaption className="text-sm text-gris">Resultado real del análisis, sobre un rostro generado con IA.</figcaption>
@@ -161,7 +162,7 @@ export default function Inicio() {
         <section className="pb-[var(--section-gap)]">
           <div className="contenedor">
             <div className="rounded-[var(--radius-card)] bg-marca-suave px-6 py-12 md:px-12 grid gap-5 justify-items-start">
-              <h2 className="text-[clamp(1.75rem,2.5vw+1rem,2.75rem)] leading-tight max-w-[20ch] m-0">Antes de gastar 50 € a ciegas, gasta 5 € en saber qué necesitas</h2>
+              <h2 className="text-[clamp(1.75rem,2.5vw+1rem,2.75rem)] leading-tight max-w-[20ch] m-0">Antes de gastar 50 € a ciegas, descubre qué necesita tu piel</h2>
               <BotonEmpezar />
             </div>
           </div>

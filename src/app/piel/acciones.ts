@@ -14,7 +14,7 @@ import { registroConsentimiento } from '@/lib/privacidad'
 import { textosConsulta } from '@/app/kiosko/[id]/consultas'
 import { crearPago, esPrueba, INTENTOS_POR_PAGO, pagoActivo, pagoHecho } from '@/server/pagoOnline'
 
-// Web para consumidora (Hugo, 30/11): paga 5 €, hace la foto con su móvil y recibe el informe y la rutina.
+// Web para consumidora (Hugo, 30/11): paga (precio en pagoOnline.ts), hace la foto con su móvil y recibe el informe y la rutina.
 // No se guarda nada de la persona: ni foto, ni respuestas, ni puntuaciones. Solo la referencia del pago y los intentos.
 
 /** Botón «Empezar»: lleva al pago de Stripe. */
