@@ -37,6 +37,14 @@ const A_MANO = {
   "la-roche-posay-eau-micellaire-ultra": "la-roche-posay-agua-micelar-ultra-pieles-reactivas", "la-roche-posay-hyalu-b5-serum": "la-roche-posay-hyalu-b5-suractivated-serum",
   "sesderma-azelac-moisturizing-gel": "sesderma-azelac-gel-hidratante",
 };
+// Productos que la tienda sacó a pendientes por no tener foto real (Hugo, 03/12): su ficha no existe y no se buscan parecidos,
+// porque el parecido sería otro producto (p. ej. el contorno de ojos en lugar del sérum)
+const SIN_FICHA = new Set();
+const PEND = path.join(WEB, "lib/tienda/pendientes");
+if(fs.existsSync(PEND)) for(const f of fs.readdirSync(PEND).filter(f => f.endsWith(".json"))){
+  const j = JSON.parse(fs.readFileSync(path.join(PEND, f), "utf8"));
+  for(const x of Array.isArray(j) ? j : []) if(x && x.id && (x.revision || []).some(r => /vuelve a pendientes/.test(r))) SIN_FICHA.add(x.id);
+}
 const porId = new Map(D.map(d => [d.i, d])), porMarca = {};
 for(const d of D) (porMarca[marca(d.m)] = porMarca[marca(d.m)] || []).push({d, t: tok(d.n), c: INCI_WEB.has(d.i) ? cabeza(INCI_WEB.get(d.i)) : null});
 // La marca del motor y, si el nombre empieza por una marca de la web (Heliocare, NeoRetin…), también esa
@@ -46,6 +54,7 @@ for(const p of TODOS){
   if(p.retirado || p.sin_verificar) continue;
   let d = porId.get(p.id) || porId.get(String(p.id).replace(/-base$/, "")) || porId.get(A_MANO[p.id]);
   if(d) directo++;
+  else if(SIN_FICHA.has(p.id)){ sin++; continue; }
   else {
     const t = tok(p.producto); let mejor = null, m = 0;
     for(const x of candidatos(p)){ const j = jac(t, x.t); if(j > m){ m = j; mejor = x.d; } }
