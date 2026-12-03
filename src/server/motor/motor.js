@@ -6,7 +6,7 @@ const CFG = require("./config.js");
 const {CATALOGO, HUECO_H} = require("./catalogo.js");
 // SkinRead: el catálogo que ve el motor se puede limitar al stock de una farmacia (calcularCon)
 let LISTA = null;
-const {RETINOIDES, ACIDOS, nombre, estado, lleva, aDosis, n, aceitesEsenciales} = require("./activos.js");
+const {RETINOIDES, ACIDOS, nombre, estado, lleva, aDosis, n, aceitesEsenciales, perfumeTraza} = require("./activos.js");
 /* Sistema de fragancias (Hito 1, propuesta 11): perfumado = «parfum» o ficha con fragancia; fragante = además, aceites esenciales.
    «fragante» se usa donde la piel reacciona o la clienta declara que el perfume le sienta mal; «perfumado», en lo demás. */
 const perfumado = p => p.fragancia === true || lleva(p, "perfume");
@@ -168,6 +168,10 @@ function condiciones(r, P){
   // sin ningún exfoliante: piel irritada, granitos alrededor de la boca, zonas secas con picor, escamas grasas, corticoide, tratamiento con receta
   c.sin_exfoliar = c.barrera || c.receta || ["P26", "P27", "P25", "P30", "P11"].some(x => P.includes(x)) || tiene(r, "rojez", "corticoide");
   if(c.sin_exfoliar) v(["pha", "azelaico"], "Ahora mismo, sin exfoliantes ni activos que puedan escocer.");
+  // Hito 2, propuesta 3 (Hugo, 30/11): la urea se veta por concentración, no siempre. Con rojez de la foto o piel que reacciona «a veces», la urea
+  // declarada por debajo del 5 % (o tras la línea del 1 %) no se veta: resta. Con piel que reacciona siempre o rojez fija declarada, el veto sigue entero.
+  // Si el % no se conoce, se veta: dato desconocido no es dosis baja.
+  if(r.reactiva !== "siempre" && !c.rojez) Object.defineProperty(veto, "_ureaBaja", {value: true, enumerable: false});
   return {c, veto};
 }
 
@@ -228,8 +232,11 @@ const CON_FRECUENCIA = ["retinoide", "bakuchiol", "aha", "pha", "salicilico", "g
 function pauta(r, P, c, veto, modo){
   // SkinRead: con foto, barrera y rojez siguen primero (seguridad) y el resto va por gravedad (prioridad_foto); sin foto, por grupo
   const pf = r.prioridad_foto || {}, conFoto = Object.keys(pf).length > 0;
+  // decisión 8 del informe de casos 101-200 (Hugo, 30/11): «piel deshidratada» marcada en el cuestionario va primero solo si la foto no la desmiente (hidratación <60)
+  const hidOk = conFoto && typeof (r.notas_foto || {}).hidratacion === "number" && r.notas_foto.hidratacion >= 60;
+  const grupo = x => x === "P29" && hidOk ? ORDEN_GRUPO.otros : ORDEN_GRUPO[PROBLEMAS[x].g];
   const orden = P.slice().sort((a, b) => {
-    const ga = ORDEN_GRUPO[PROBLEMAS[a].g], gb = ORDEN_GRUPO[PROBLEMAS[b].g];
+    const ga = grupo(a), gb = grupo(b);
     if(!conFoto || (ga <= 1 && gb <= 1)) return ga - gb || a.localeCompare(b);
     if((ga <= 1) !== (gb <= 1)) return ga <= 1 ? -1 : 1;
     return (pf[b] || 0) - (pf[a] || 0) || ga - gb || a.localeCompare(b);
@@ -263,12 +270,15 @@ function pauta(r, P, c, veto, modo){
     if(c.embarazo && ["P10", "P12", "P13"].includes(p)) d = ["despigmentante"].concat(d.filter(x => x !== "despigmentante"));   // embarazo con manchas: azelaico antes que la vitamina C
     return d;
   };
+  if(c.menor18 && CFG.acne_14_17 === "tratamiento_sin_receta") fuera.push({que: "Otros sérums", por: "De 14 a 17 años, como mucho un tratamiento suave para los granos. Si en 8 a 12 semanas no mejoran, consulta en la farmacia o con un dermatólogo."});
   if(c.menor18 && CFG.acne_14_17 === "limpiador_hidratante_solar") fuera.push({que: "Sérums de tratamiento", por: "De 14 a 17 años la rutina es limpiador, hidratante ligera y solar. Si los granos no mejoran, consulta en la farmacia o con un dermatólogo."});
   // Rutina suave (hay algo que consultar, la piel está irritada o hay un tratamiento con receta): siempre lleva un activo suave para la barrera.
   // Barrera dañada: tres productos y ninguno más. La niacinamida va dentro de la hidratante de barrera, no en un sérum aparte.
   if(suave && !c.menor18 && !c.barrera) lista.push({k: "barrera", por: orden[0]});
   if(!(c.menor18 && CFG.acne_14_17 === "limpiador_hidratante_solar")) for(const p of orden) for(const d of ordenDeseos(p)){
     let k = d;
+    // decisión 4 (Hugo, 30/11): de 14 a 17 años, solo el sérum antiacné (azelaico o niacinamida); sin retinoide, ácidos, vitamina C ni despigmentantes
+    if(c.menor18 && !["antiacne", "azelaico_mixto"].includes(k)) continue;
     // exfoliante sin aclarado (Hugo, 24/11): con la piel deshidratada no entra; con una nota leve (50-69), solo en la completa y 2 noches
     if(["aha", "salicilico"].includes(k)){
       const nt = notaDe(p), nom = k === "aha" ? "Exfoliante con ácido" : "Loción de salicílico";
@@ -298,6 +308,8 @@ function pauta(r, P, c, veto, modo){
       else if(c.menor25 && !motivoAcne && !(nb("arrugas") < 65 - B3 || nb("textura") < 60 - B3 || nb("poros") < 55 - B3)){ fuera.push({que: "Retinoide", por: "Con menos de 25 años no hace falta un retinoide antiedad. Antioxidante de mañana y solar."}); continue; }
       else if(c.rojez && !LIM(r).retinoide){ fuera.push({que: "Retinoide", por: "Con rojez fija, el retinoide solo entra cuando esté estable, y eso no lo puedo saber desde aquí."}); continue; }
       else if(c.sequedad_activa){ fuera.push({que: "Retinoide", por: "Mientras dure la sequedad, el retinoide espera. Cuando la piel deje de tirar, 1-2 noches por semana."}); continue; }
+      // decisión 9 (Hugo, 30/11): por poros, y con la hidratación por debajo de 45, primero se hidrata (C178)
+      else if(p === "P07" && nb("hidratacion") < 45){ if(!fuera.some(f => f.que === "Retinoide")) fuera.push({k: "retinoide", que: "Retinoide", por: "Con la piel deshidratada, primero se hidrata: el retinoide para los poros espera."}); continue; }
       // tope de una regla de la foto (Hugo, P-03): si no hay un retinal que lo cumpla y una crema reparadora sin perfume, el retinoide no entra
       else if(LIM(r).retinoide && !hayRetinoideTope(veto, c, LIM(r).retinoide)){ fuera.push({que: "Retinoide", por: LIM(r).retinoide.mensaje}); continue; }
     }
@@ -333,7 +345,9 @@ function pauta(r, P, c, veto, modo){
     if(iC >= 0 && iH >= 0 && iC > iH) lista.splice(iH, 0, lista.splice(iC, 1)[0]);
     // …y con piel que reacciona o rojez, también antes que el retinoide, que irrita más (C15-07 y L09, al cargar los productos de la base de Hugo, 28/11)
     { const iC2 = lista.findIndex(x => ["vitc", "despigmentante", "azelaico_mixto"].includes(x.k)), iR = lista.findIndex(x => x.k === "retinoide");
-      if((c.reactiva || c.rojez) && iC2 >= 0 && iR >= 0 && iC2 > iR) lista.splice(iR, 0, lista.splice(iC2, 1)[0]); }
+      // decisión 6 (Hugo, 30/11): también cuando las manchas son la prioridad (la nota más baja de la cara, por debajo de 40, o fototipo IV-VI)
+      const notasN = Object.values(nf).filter(v => typeof v === "number"), manchasPrimero = nb("manchas") < 40 || c.fototipo_oscuro || (notasN.length && nb("manchas") <= Math.min(...notasN));
+      if((c.reactiva || c.rojez || manchasPrimero) && iC2 >= 0 && iR >= 0 && iC2 > iR) lista.splice(iR, 0, lista.splice(iC2, 1)[0]); }
     // en la completa, azelaico o tranexámico en lugar de repetir la vitamina C de la media
     // R35: con manchas <60 la vitamina C de la mañana se queda también en la completa (ciclo 15, C15-07)
     if(N0 >= 5 && !veto.azelaico && nb("manchas") >= 60){ const iV = lista.findIndex(x => x.k === "vitc"), iD = lista.findIndex(x => x.k === "despigmentante");
@@ -564,6 +578,7 @@ function pauta(r, P, c, veto, modo){
     else { nochesRet = ["L", "X", "V"]; escalado = r.retinoide_exp === "reciente" ? "Ya lo usas desde hace poco: 3 noches por semana hasta la semana 12." : "Ya lo toleras: 3 noches por semana. Si quieres más, noches alternas."; }
     if(c.fototipo_oscuro && !acne && nochesRet.length > 2) nochesRet = ["L", "J"];
     if(c.mayor50 && nochesRet.length > 3) nochesRet = ["L", "X", "V"];
+    if(c.mayor50 && acne) escalado = escalado.replace(" y, si lo toleras, cada noche", "; con piel madura, no más").replace(", si lo toleras, cada noche", "; con piel madura, no más");   // decisión 4 (Hugo, 30/11): a partir de los 55, el retinoide para granos no pasa de noches alternas
     const L = LIM(r).retinoide;
     // concentración según la experiencia (Hugo, 24/11)
     escalado = (r.retinoide_exp === "nunca" || !r.retinoide_exp ? "Es tu primer retinoide: empiezas con una concentración baja y subes cuando la piel lo tolere, a partir de unos 3 meses. " : "") + escalado;   // laboratorio (27/11, T1-46, L02): sin prometer una concentración que el producto elegido puede no tener
@@ -622,6 +637,9 @@ const DE_DIA = /morning|\bday\b|\bdia\b|de jour/;
 const NO_HIDRATANTE = /vaselina pura|petrolatum puro|\bserum\b|\bsarum\b|tonico|toner|essence|esencia|ampoule|ampolla|callosidades|mascarilla|\bmask\b/;
 const PIEL_OK = {seca: ["seca", "normal a seca", "todas"], normal: ["normal a seca", "normal a grasa", "todas"], mixta: ["normal a grasa", "grasa o mixta", "todas"], grasa: ["grasa o mixta", "normal a grasa", "todas"]};
 
+/* Hugo (30/11): «dato desconocido no significa dosis eficaz». En la cobertura, un activo de tratamiento cuenta entero solo con la dosis declarada;
+   probable por su posición en la lista, 0,6; sin dosis conocida, 0,3 (lo mismo que en dosisDe). Los de soporte (hidratantes, barrera) no dependen de la dosis. */
+const fDosis = (p, k) => { const e = estado(p)[k]; return !e ? 0 : e.estado === "declarada" ? 1 : e.estado === "probable" ? .6 : .3; };
 function dosisDe(p, k, rango, c, ep){
   if(ep && ep.activo === k && !(estado(p)[k] && estado(p)[k].estado === "declarada")) return {ok: 1, txt: ep.control === false ? "dosis no publicada por la marca; hay estudios con este producto, sin grupo de comparación concluyente" : "dosis no publicada por la marca; la eficacia está estudiada en este producto, en ensayos del fabricante", tipo: ep.control === false ? "estudiada_sc" : "estudiada"};
   const e = estado(p)[k];
@@ -681,8 +699,18 @@ function rangoPara(k, deseo, r){
     if(r && r.retinoide_exp === "tolera") return fragil || (deseo && deseo.leve) ? R.retinal_intermedio : R.retinal_retinizada;
     return R.retinal_inicio; }
   if(k === "niacinamida") return deseo && deseo.k === "sebo" ? R.niacinamida.sebo : R.niacinamida.resto;
+  // Hito 2, propuesta 12 (30/11): en el embarazo el azelaico es el activo con datos (Bozzo 2011, también el medicamento al 15-20 %); se admite hasta el 20 %
+  // para que haya un tratamiento principal con datos. Fuera del embarazo el rango sigue en 8-10 % (subirlo cambiaba la mitad de las rutinas: decisión aparte)
+  if(k === "azelaico" && r && r.embarazo === "si") return [R.azelaico[0], 20];
   return {vitc_pura: R.vitc_pura, vitc_derivados: R.vitc_derivados, retinol: R.retinol, retinal: R.retinal, bakuchiol: R.bakuchiol, glicolico: R.glicolico, lactico: R.lactico, salicilico: R.salicilico, azelaico: R.azelaico, tranexamico: R.tranexamico, thiamidol: R.thiamidol}[k] || null;
 }
+const ureaBaja = p => { const e = estado(p).urea; return !!e && ((e.estado === "declarada" && e.pct < 5) || e.estado === "tras_linea"); };
+/* Hito 2, propuesta 9 (Hugo, 30/11): alérgenos de fragancia con piel que reacciona. Los «establecidos en humanos» de más peso según la opinión del SCCS
+   (SCCS/1459/11, 2012). Presencia sin reactividad: no cambia nada. Alergia conocida a un ingrediente: pendiente de una pregunta en el iPad. */
+const ALERGENOS_FUERTES = ["isoeugenol", "cinnamal", "cinnamyl alcohol", "hydroxycitronellal", "citral", "coumarin", "eugenol", "farnesol", "geraniol", "evernia", "amyl cinnamal", "benzyl cinnamate"];
+const alergenosFuertes = p => (p.inci_completo || []).map(n).filter(x => ALERGENOS_FUERTES.some(a => x === a || x.startsWith(a + " ") || x.includes("(" + a + ")"))).length;
+/* Hito 2, propuesta 12: matriz de embarazo y lactancia por activo. */
+const EMB = require("./embarazo-lactancia.json").activos;
 function vetado(p, veto, slot){
   const inci = (p.inci_completo || []).map(n);
   if(p.estado_legal && p.estado_legal !== "cosmetico") return "no es un cosmético";
@@ -698,6 +726,7 @@ function vetado(p, veto, slot){
   if(CUERPO.test(" " + n(p.producto) + " ") && !/facial|rostro|face|cara/.test(n(p.producto))) return "no es de cara";
   if(/intim|pliegue|zonas con pelo|cuero cabelludo|shampoo|champu/.test(n(p.producto))) return "no es de cara";   // ficha: geles íntimos o de pliegues y champús (ciclos, 24/11)
   for(const k of Object.keys(veto)){
+    if(k === "urea" && veto._ureaBaja && ureaBaja(p)) continue;
     if(k === "perfume"){ if(perfumado(p)) return "lleva perfume"; if(lleva(p, "aceite_esencial")) return "lleva aceites esenciales, que perfuman (" + aceitesEsenciales(p).slice(0, 2).join(", ") + ")"; continue; }
     if(k === "alcohol"){ if(p.alcohol_denat === true || lleva(p, "alcohol")) return "lleva alcohol"; continue; }
     if(lleva(p, k)) return "lleva " + nombre(k);
@@ -745,6 +774,8 @@ function candidatos(h, ctx){
       if(hayRetinoide && LIM(r).retinoide && !esReparadora(p, LIM(r).retinoide.hidratante)) continue;
       if(!(r.hidratante_req || []).every(q => cumpleHidratante(p, q))) continue;   // reglas de la foto: barrera sin perfume, crema rica a partir de 50…
       if(hayRetinoide && RETINOIDES.concat("bakuchiol").some(k => lleva(p, k))) continue;       // un solo retinoide en la rutina, y retinoide o bakuchiol, no los dos
+      // primer retinoide: tampoco en la crema a dosis alta (retinol ≥0,3 % o retinal >0,05 %), igual que en el sérum (X06, al ordenar las manchas primero, 30/11)
+      { const e = estado(p); if((!r.retinoide_exp || r.retinoide_exp === "nunca") && ((e.retinal && e.retinal.pct > .05) || (e.retinol && e.retinol.pct >= .3))) continue; }
       if(!hayRetinoide && RETINOIDES.concat("bakuchiol").some(k => aDosis(p, k)) && (c.menor25 || ctx.modo !== "normal" || hayAcido || !["P08", "P17", "P18", "P19"].some(x => P.includes(x)))) continue;   // una hidratante antiedad solo si hay un motivo antiedad
       base = 1;
       if(ACIDOS_EXF.some(k => llevaAcido(p, k))) base -= 1;                              // la hidratante no lleva ácidos exfoliantes: el ácido, como mucho, en un producto
@@ -813,6 +844,8 @@ function candidatos(h, ctx){
       base = 1; cubre.push("F13");
     } else if(h.deseo){
       if(!["AM", "PM", "AM/PM"].includes(v2.hueco)) continue;
+      // decisión 4 (Hugo, 30/11): de 14 a 17 años, el sérum antiacné no lleva además salicílico, mandélico, vitamina C pura ni despigmentantes
+      if(c.menor18 && ["salicilico", "mandelico", "glicolico", "lactico", "vitc_pura", "tranexamico", "thiamidol", "arbutina", "kojico"].some(k => aDosis(p, k))) continue;
       // laboratorio (27/11, C112): un sérum que la marca fija de noche no va en el hueco de mañana (Keracnyl lleva glicólico)
       if(v2.hueco === "PM" && (h.turno || h.deseo.turno) === "AM") continue;
       // El PHA no está fichado como protagonista en ningún producto: se busca por fórmula, y solo si no trae otro ácido ni un retinoide.
@@ -838,9 +871,12 @@ function candidatos(h, ctx){
       // piel que reacciona a menudo (Hugo, 25/11, pregunta 4): retinoide solo en una fórmula que también calme o repare (bisabolol, pantenol, ceramidas, niacinamida, centella, ectoína)
       if(RETINOIDES.includes(k) && r.reactiva === "siempre" && !["bisabolol", "pantenol", "ceramidas", "niacinamida", "centella", "ectoina"].some(x => lleva(p, x))) continue;
       if(h.deseo.k === "retinoide" && LIM(r).retinoide && (k !== LIM(r).retinoide.activo || !cumpleTopeRet(p, LIM(r).retinoide))) continue;   // tope de la regla P-03: solo retinal con % declarado ≤0,05
-      activo = k; base = 1 + dosis.ok + (ep ? (ep.control === false ? .1 : .2) : dosis.tipo === "estudiada" ? .2 : 0); cubre.push(h.deseo.f);
+      activo = k; base = (c.embarazo && !c.lactancia && h.slot === "serum1" && (EMB[k] || {}).embarazo === "sin_datos" ? 0 : 1) + dosis.ok + (ep ? (ep.control === false ? .1 : .2) : dosis.tipo === "estudiada" ? .2 : 0); cubre.push(h.deseo.f);
       // Paso 1: lo que esta piel necesita de este ingrediente (tabla ingrediente × aspecto)
-      if(ctx.ing){ const x = ctx.ing.ranking.find(y => y.k === k); desglose.ingrediente = Math.round(PESO_PRODUCTO.ingrediente * (x ? x.puntos : 0) / ctx.ing.max * 100) / 100; base += desglose.ingrediente; }
+      if(ctx.ing){ const x = ctx.ing.ranking.find(y => y.k === k); let pts = x ? x.puntos : 0;
+        // Hito 2, propuesta 20: la evidencia del azelaico en la rojez es del medicamento al 15-20 %; por debajo, o sin % declarado, cuenta la mitad para la rojez
+        if(x && k === "azelaico" && x.bruto > 0 && !((estado(p).azelaico || {}).pct >= 15)){ const ro = (x.porque.find(q => q.aspecto === "rojez") || {}).aporte || 0; pts = Math.max(0, pts - .5 * ro * x.puntos / x.bruto); }
+        desglose.ingrediente = Math.round(PESO_PRODUCTO.ingrediente * pts / ctx.ing.max * 100) / 100; base += desglose.ingrediente; }
       // vía Leve: el retinoide va a concentración baja (retinal hasta 0,05 %, retinol por debajo de 0,3 %)
       if(h.deseo.leve && RETINOIDES.includes(k)){ const pc = (estado(p)[k] || {}).pct; if((k === "retinal" && !(pc <= 0.05)) || (k === "retinol" && !(pc < 0.3))) continue; }
       // piel reactiva o con rojez: niacinamida baja, hasta el 4 % (revisión previa de Hugo)
@@ -850,7 +886,8 @@ function candidatos(h, ctx){
       // Vitamina C (Hugo, 24/11): la pura es la de referencia; entre los derivados, el 3-O-etil ascórbico es el que mejor funciona
       if(k === "vitc_pura") base += .15;
       if(["vitc_pura", "vitc_derivados"].includes(k) && ["pha", "glicolico", "lactico", "mandelico"].some(x => lleva(p, x))) base -= .3;   // una vitamina C que además exfolia suma ácido a la rutina
-      if(k === "vitc_derivados") base += (p.inci_completo || []).some(i => /ethyl ascorbic/.test(n(i))) ? .1 : -.1;
+      // Hito 2, propuesta 22: un nivel por derivado. 3-O-etil ascórbico, el mejor estudiado; el palmitato y el MAP no suben el ascórbico de la piel (Pinnell 2001)
+      if(k === "vitc_derivados"){ const ii = (p.inci_completo || []).map(n); base += ii.some(i => /ethyl ascorbic/.test(i)) ? .1 : ii.some(i => /ascorbyl glucoside|sodium ascorbyl phosphate|tetrahexyldecyl ascorbate/.test(i)) ? -.1 : -.25; }
       if(ep) pegas.push("la eficacia está estudiada en el producto acabado");
       if(h.deseo.turno === "AM" && RETINOIDES.some(x => lleva(p, x))) continue;        // retinoides, solo de noche
       // un solo activo fuerte por producto y por turno: el sérum no trae otro ácido o retinoide a dosis
@@ -935,6 +972,8 @@ function candidatos(h, ctx){
       // sin granos ni brillo, nada de gamas antiimperfecciones en los pasos de tratamiento (revisión clínica, C13-03)
       // laboratorio (27/11, T1-01, T1-12): en la hidratante también con granos ≥60 y poco brillo; con piel seca (<45) o que reacciona siempre, fuera
       if(["H", "H2"].includes(h.slot) && (nf.acne ?? 0) >= 60 && ((nf.hidratacion ?? 100) < 45 || r.reactiva === "siempre") && /imperfec|blemish|cleanance|effaclar|sebium|hyseac|keracnyl|comedomed|normaderm|sebiaclear|acniben|acnestil|oil control|matif/.test(nom)) continue;
+      // decisión 11 (Hugo, 30/11): piel madura (55+ o arrugas <50) sin granos marcados: nada de hidratante antiimperfecciones (Acnestil, C097, C127, C138)
+      if(["H", "H2"].includes(h.slot) && (["55-64", "65+"].includes(r.edad_tramo) || (nf.arrugas ?? 100) < 50) && (nf.acne ?? 100) >= 50 && /imperfec|blemish|cleanance|effaclar|sebium|hyseac|keracnyl|comedomed|normaderm|sebiaclear|acniben|acnestil/.test(nom)) base -= 1;
       if(h.slot !== "L" && h.slot !== "S" && ((nf.acne ?? 0) >= 70 && (nf.brillo ?? 0) >= 70 || ["H", "H2"].includes(h.slot) && (nf.acne ?? 0) >= 60 && ((nf.brillo ?? 0) >= 60 || (nf.hidratacion ?? 100) < 45 || r.reactiva === "siempre")) && /imperfec|blemish|cleanance|effaclar|sebium|hyseac|keracnyl|comedomed|normaderm|sebiaclear|acniben|acnestil/.test(nom)) base -= .5;
       // piel que reacciona casi siempre: sin mucina de caracol. Hito 1, propuesta 1 (Hugo, 27/11): el solar mineral ya no resta en esta piel; la AEDV y la AAD lo prefieren.
       // Lo que cuenta es SPF 50+, sin perfume y bien tolerado; minerales y mixtos, con o sin color, compiten igual.
@@ -945,7 +984,8 @@ function candidatos(h, ctx){
       // piel madura: sin solares de piel grasa
       if(h.slot === "S" && madura && (/aqua fresh|oil control|\bmat|toque seco|dry touch|sebum/.test(nom) || v2.piel === "grasa o mixta")) base -= .6;
       // solar mineral espeso: no primero en piel grasa, con granitos, con barba o deshidratada
-      if(h.slot === "S" && p.tipo_filtro === "mineral" && !quiere("solar_mineral") && ((nf.brillo ?? 100) <= 60 || (nf.acne ?? 100) <= 69 || r.sexo === "hombre" || (nf.hidratacion ?? 100) < 55)) base -= .6;
+      if(h.slot === "S" && p.tipo_filtro === "mineral" && p.oxidos_hierro && cubre.includes("F3")) base -= .2;   // decisión 7 (Hugo, 30/11): si se quiere color, el mineral con color resta poco: gana a uno sin color, pero un químico o híbrido con color sigue delante (R36)
+      else if(h.slot === "S" && p.tipo_filtro === "mineral" && !quiere("solar_mineral") && ((nf.brillo ?? 100) <= 60 || (nf.acne ?? 100) <= 69 || r.sexo === "hombre" || (nf.hidratacion ?? 100) < 55)) base -= .6;
       else if(h.slot === "S" && p.tipo_filtro === "mineral" && !quiere("solar_mineral") && !tiene(r, "sienta", "filtros_quimicos") && r.reactiva !== "siempre") base -= .6;   // R36: solar mineral puro solo cuando hace falta (con piel que reacciona siempre, no resta: propuesta 1)
       // sérum de día, de día; de noche, de noche
       if(h.deseo && h.deseo.turno === "PM" && DE_DIA.test(nom)) continue;
@@ -961,7 +1001,13 @@ function candidatos(h, ctx){
     base += p._preferencia || 0;   // SkinRead: lo que la farmacia tiene en stock va antes que lo que tendría que pedir
     for(const [k, w] of Object.entries(r.bonus_activos || {})) if(lleva(p, k)) base += w;   // SkinRead: puntos de las reglas de la foto (reglas-foto.json)
     // lo que resta sin vetar
-    if(c.reactiva_a_veces && fragante(p)) base -= .3;
+    if(c.reactiva_a_veces && fragante(p)) base -= /^serum/.test(h.slot) && perfumeTraza(p) ? .1 : .3;
+    // Hito 2, propuesta 9: con piel que reacciona (a veces o siempre), los alérgenos de fragancia de más peso restan aparte del perfume
+    if(h.slot !== "L" && ["a_veces", "siempre"].includes(r.reactiva) && alergenosFuertes(p)) base -= .2;
+    // Hito 2, propuesta 7: sin vetar por la foto, el glicólico o láctico sin aclarado resta con reactividad declarada (la rojez <50 ya los veta)
+    if(h.slot !== "L" && ["a_veces", "siempre"].includes(r.reactiva) && ["glicolico", "lactico"].some(k => aDosis(p, k))) base -= .5;
+    // Hito 2, propuesta 3: urea baja que pasa el veto por concentración: resta
+    if(h.slot !== "L" && veto.urea && lleva(p, "urea")) base -= .3;   // Hugo (30/11): perfume en traza en el sérum, resta poco
     if((c.piel === "seca" || c.sequedad_activa) && (p.alcohol_denat === true)) base -= .25;
     if(p.fragancia === false) base += .05;
     base += (p.transparencia || 0) / 100 + (p.evidencia_producto || 0) / 100;
@@ -970,7 +1016,7 @@ function candidatos(h, ctx){
     const tx = {ligera: ["gel", "gel-crema", "fluido", "locion"], media: ["gel-crema", "locion", "crema", "fluido"], rica: ["crema", "balsamo"]}[r.textura];
     const pref = tx && ["H", "S"].includes(h.slot) && tx.includes(p.textura) ? .08 : 0;
     // Paso 2: el producto se puntúa entero: lo demás que cubre de lo que esta piel necesita (sin contar el limpiador, que se aclara) y la calidad de su fórmula
-    if(ctx.ing && h.slot !== "L"){ let cob = 0; for(const x of ctx.ing.ranking){ if(x.k === activo || !x.puntos || !aDosis(p, x.k)) continue; cob += x.puntos / ctx.ing.max * (x.clase === "tratamiento" ? 1 : .5); }
+    if(ctx.ing && h.slot !== "L"){ let cob = 0; for(const x of ctx.ing.ranking){ if(x.k === activo || !x.puntos || !aDosis(p, x.k)) continue; cob += x.puntos / ctx.ing.max * (x.clase === "tratamiento" ? fDosis(p, x.k) : .5); }
       desglose.cobertura = Math.round(PESO_PRODUCTO.cobertura * Math.min(1, cob) * (h.slot === "S" ? .5 : 1) * 100) / 100; base += desglose.cobertura; }   // en el solar manda la protección: lo que lleva de más cuenta la mitad (ciclo 3, diversidad)
     // R35 (Hugo): con manchas <60, el sérum de mañana que además lleva vitamina C, azelaico, tranexámico o thiamidol a dosis cubre ese paso dentro del mismo producto (fichas verificadas, 25/11)
     if(/^serum/.test(h.slot) && /AM/.test(h.turno || (h.deseo || {}).turno || "") && ((ctx.r.notas_foto || {}).manchas ?? 100) < 60
@@ -986,7 +1032,9 @@ function candidatos(h, ctx){
   const ord = a => a.sort((x, y) => (Math.round(y.score * 1e6) - Math.round(x.score * 1e6)) || x.p.id.localeCompare(y.p.id));
   // producto nuevo con la clasificación sin revisar por Hugo (catálogo del PR #17): dentro del margen de empate, gana el revisado (T1-30)
   const sinRev = x => !!(x.p.ficha_nueva && /^propuesta/.test((x.p.v2 || {}).origen || "")), revisadoPrimero = a => { if(a.length > 1 && sinRev(a[0])){ const i = a.findIndex(x => !sinRev(x) && a[0].score - x.score <= EMPATE); if(i > 0) a.unshift(a.splice(i, 1)[0]); } return a; };
-  return {principales: revisadoPrimero(ord(fuertes)), sin_dosis: revisadoPrimero(ord(flojos))};
+  // decisión 13 (Hugo, 30/11): en el retinoide, dentro del margen de empate gana el que no lleva perfume (Crystal Retinal 1 salía casi siempre)
+  const sinPerfume = a => { if(h.deseo && h.deseo.k === "retinoide" && a.length > 1 && fragante(a[0].p)){ const i = a.findIndex(x => !fragante(x.p) && a[0].score - x.score <= EMPATE); if(i > 0) a.unshift(a.splice(i, 1)[0]); } return a; };
+  return {principales: sinPerfume(revisadoPrimero(ord(fuertes))), sin_dosis: revisadoPrimero(ord(flojos))};
 }
 
 const TOPE = {bajo: 30, medio: 60, alto: Infinity};
@@ -1183,6 +1231,9 @@ function calcular(r){
   // laboratorio (27/11, L07 y L18): el recuento cuenta los productos que salen de verdad, solar incluido
   const avisos = pa.notas.map(t => { const m = /^Te pongo \d+ productos y no (\d+):/.exec(t); if(!m) return t;
     const real = productos.filter(x => x.id).length; return real >= +m[1] ? null : t.replace(/^Te pongo \d+/, `Te pongo ${real}`); }).filter(Boolean);
+  // decisión 8 del informe de 100 casos (Hugo, 30/11): el iPad no pregunta por la búsqueda de embarazo; mujer de 18 a 54 con retinoide, aviso fijo
+  if(r.sexo === "mujer" && ["18-24", "25-34", "35-44", "45-54"].includes(r.edad_tramo) && !c.embarazo && productos.some(x => x.id && el.sel[x.slot] && RETINOIDES.some(k => aDosis(el.sel[x.slot].p, k))))
+    avisos.push("Si estás embarazada, buscas un embarazo o das el pecho, no uses el retinoide: dínoslo y te lo cambiamos.");
   // Retinoide propio (Hugo, 25/11, pregunta 15): si ya usa uno y la rutina no lo trae, se le dice qué hacer con él en lugar de ignorarlo
   if(["reciente", "tolera"].includes(r.retinoide_exp) && !c.menor18 && !c.receta && !Object.entries(el.sel || {}).some(([sl, e]) => sl !== "contorno" && e && e.p && RETINOIDES.some(k => aDosis(e.p, k)))){   // laboratorio (T1-34): el retinal del contorno no sustituye al retinoide de la cara
     const nfR = r.notas_foto || {};
@@ -1354,8 +1405,8 @@ function provisional(r){
   const modo = (niveles.includes("sin_rutina") || niveles.includes("minima") || derivacion.some(x => x.suave) || P.includes("P24") || c.receta) ? "suave" : "normal";
   if(modo === "suave") for(const k of RETINOIDES.concat(["glicolico", "lactico", "mandelico", "salicilico", "lha", "vitc_pura", "bakuchiol"])) veto[k] = veto[k] || "Mientras lo consultas o la piel se recupera, sin activos fuertes.";
   const pa = pauta(Object.assign({}, r, {productos: 6}), P, c, veto, modo);
-  const sinActivos = c.menor18;
-  const mensaje = c.menor18 ? "De 14 a 17 años la rutina es limpiador, hidratante ligera y solar."
+  const sinActivos = c.menor18 && CFG.acne_14_17 === "limpiador_hidratante_solar";
+  const mensaje = sinActivos ? "De 14 a 17 años la rutina es limpiador, hidratante ligera y solar." : c.menor18 ? "De 14 a 17 años, como mucho un tratamiento suave para los granos, sin receta."
     : modo === "suave" ? "Con lo que me cuentas, la rutina va a ser suave: pocos productos y activos que la piel sensible tolera." : null;
   const vistos = new Set();
   const fuera = pa.fuera.filter(f => !vistos.has(f.que) && vistos.add(f.que)).map(f => ({que: f.que, por: /^Con \d productos|No cabe sin/.test(f.por) ? null : f.por})).filter(f => f.por);

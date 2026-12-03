@@ -1,6 +1,6 @@
 {
  "version": "0.6.0",
- "date": "2026-11-24",
+ "date": "2026-11-30",
  "methodology": "Base de conocimiento SkinRead (OUTPUTS/skincheck/base-conocimiento, entregas 1-4). Notas de Perfect Corp de 0 a 100, más alto es mejor. Bandas: Bien >=75, Leve 50-74, Moderado 30-49, Marcado <30. Evidencia: A guía o metaanálisis, B ensayo clínico, C mecanismo o criterio de experto. Reglas deterministas: se evalúan todas y se suman sus efectos. Pendiente de validación de Hugo.",
  "aspect_reach": {
   "acne": 1.0,
@@ -124,6 +124,38 @@
    ],
    "exceptions": "",
    "requires_expert_validation": false
+  },
+  {
+   "id": "ASP-ACN-04",
+   "name": "Granos a partir de los 65: consulta",
+   "category": "seguridad",
+   "conditions": {
+    "scores": [
+     {
+      "aspect": "acne",
+      "operator": "lte",
+      "max": 49
+     }
+    ],
+    "client": {
+     "edad": [
+      "65+"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "action": "refer",
+     "text": "Los granitos que aparecen a partir de los 65 años muchas veces no son acné: pueden ser rosácea u otras lesiones. Consulta con un dermatólogo; mientras tanto, esta rutina acompaña."
+    }
+   ],
+   "reason_for_client": "Decisión 4 del informe de casos 101-200 (Hugo, 30/11).",
+   "evidence_level": "C",
+   "sources": [
+    "El acné vulgar es raro de novo pasados los 65; diagnóstico diferencial con rosácea papulopustulosa, hiperplasia sebácea y foliculitis."
+   ],
+   "exceptions": "",
+   "requires_expert_validation": true
   },
   {
    "id": "ASP-POR-01",
@@ -486,6 +518,73 @@
    "sources": [],
    "exceptions": "",
    "requires_expert_validation": false
+  },
+  {
+   "id": "ASP-MAN-05",
+   "name": "Manchas en fototipo claro: revisión",
+   "category": "seguridad",
+   "conditions": {
+    "scores": [
+     {
+      "aspect": "manchas",
+      "operator": "between",
+      "min": 30,
+      "max": 49
+     }
+    ],
+    "client": {
+     "fototipo": [
+      "I",
+      "II"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "action": "refer",
+     "text": "Con manchas y piel muy clara, o a partir de los 65 años, conviene que un dermatólogo te revise la piel una vez al año. Si alguna mancha es nueva, cambia de forma, color o tamaño, o sangra, consulta sin esperar."
+    }
+   ],
+   "reason_for_client": "Es un aviso de seguridad, no un diagnóstico. Decisión 2 del informe de casos 101-200 (Hugo, 30/11).",
+   "evidence_level": "C",
+   "sources": [
+    "Fototipo I-II y daño solar: grupo de mayor riesgo de cáncer de piel (guías de cribado de la AEDV y la EADV). La nota de manchas no diagnostica nada."
+   ],
+   "exceptions": "",
+   "requires_expert_validation": true
+  },
+  {
+   "id": "ASP-MAN-06",
+   "name": "Manchas a partir de los 65: revisión",
+   "category": "seguridad",
+   "conditions": {
+    "scores": [
+     {
+      "aspect": "manchas",
+      "operator": "between",
+      "min": 30,
+      "max": 49
+     }
+    ],
+    "client": {
+     "edad": [
+      "65+"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "action": "refer",
+     "text": "Con manchas y piel muy clara, o a partir de los 65 años, conviene que un dermatólogo te revise la piel una vez al año. Si alguna mancha es nueva, cambia de forma, color o tamaño, o sangra, consulta sin esperar."
+    }
+   ],
+   "reason_for_client": "Es un aviso de seguridad, no un diagnóstico. Decisión 2 del informe de casos 101-200 (Hugo, 30/11).",
+   "evidence_level": "C",
+   "sources": [
+    "Edad avanzada y daño solar acumulado: más queratosis actínicas y lesiones a vigilar."
+   ],
+   "exceptions": "",
+   "requires_expert_validation": true
   },
   {
    "id": "ASP-TON-01",
@@ -860,7 +959,7 @@
      {
       "aspect": "rojez",
       "operator": "lte",
-      "max": 29
+      "max": 34
      }
     ]
    },
@@ -878,7 +977,7 @@
      "text": "Si la rojez no se va o va con picor, ardor o granitos, consulta con tu médico."
     }
    ],
-   "reason_for_client": "Hay bastante rojez: rutina suave y, si persiste, consulta.",
+   "reason_for_client": "Hay bastante rojez: rutina suave y, si persiste, consulta. Umbral subido de 29 a 34 (Hugo, 30/11, decisión 7).",
    "evidence_level": "C",
    "sources": [
     {
@@ -2596,7 +2695,7 @@
    "effect": [
     {
      "action": "notice",
-     "text": "Las dos primeras semanas, solo limpiador, crema y solar. Después, si la piel está tranquila, un exfoliante muy suave una noche a la semana."
+     "text": "Estrena los productos de uno en uno: las dos primeras semanas, solo limpiador, crema y solar; después, el sérum. Si la piel sigue tranquila, más adelante un exfoliante muy suave una noche a la semana."
     }
    ],
    "reason_for_client": "Primero calmar y reparar; la textura, después.",
@@ -3188,6 +3287,81 @@
    "evidence_level": "C",
    "sources": [],
    "exceptions": "Corrección de Hugo (24/11, caso Pilar): a partir de 50 años con hidratación de 55 o menos, crema rica con ceramidas o escualano, no gel-crema. En el iPad solo se distingue a partir de 55 años (tramo 55+).",
+   "requires_expert_validation": false
+  },
+  {
+   "id": "FOTO-01",
+   "name": "Notas muy bajas en todo: revisar la foto",
+   "category": "calidad",
+   "conditions": {
+    "scores": [
+     {
+      "aspect": "arrugas",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "manchas",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "textura",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "rojez",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "brillo",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "firmeza",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "hidratacion",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "poros",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "ojeras",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "acne",
+      "operator": "lte",
+      "max": 40
+     },
+     {
+      "aspect": "tono",
+      "operator": "lte",
+      "max": 40
+     }
+    ]
+   },
+   "effect": [
+    {
+     "action": "notice",
+     "text": "Todas las notas han salido muy bajas. Puede ser la luz o la foto: si puedes, repítela con luz de frente, sin maquillaje y sin gafas."
+    }
+   ],
+   "reason_for_client": "Decisión 15 del informe de casos 101-200 (Hugo, 30/11).",
+   "evidence_level": "C",
+   "sources": [],
+   "exceptions": "",
    "requires_expert_validation": false
   }
  ]
