@@ -43,7 +43,10 @@ const A = {
   escualano: [["squalane"], "media", "escualano"],
   ectoina: [["ectoin"], "media", "ectoina"],
   zinc: [["zinc pca", "zinc gluconate"], "media", "zinc"],
-  perfume: [["parfum", "fragrance"], "-", "perfume"],
+  // Hito 2, propuesta 23 (Hugo, 30/11): el regaliz son dos activos distintos y solo cuentan identificados en el INCI
+  licochalcona: [["glycyrrhiza inflata", "licochalcone"], "muy_baja", "licochalcona A (regaliz)"],
+  glabridina: [["glabridin", "glycyrrhiza glabra root extract", "glycyrrhiza glabra (licorice) root extract"], "muy_baja", "glabridina (regaliz)"],
+  perfume: [["parfum", "fragrance", "methyldihydrojasmonate"], "-", "perfume"],   // decisión 1 (Hugo, 30/11): el Methyldihydrojasmonate (hedione) es un perfumante
   alcohol: [["alcohol denat", "sd alcohol"], "-", "alcohol"],
   mentol: [["menthol", "camphor"], "-", "mentol o alcanfor"],
   // Hito 1, propuesta 11 (Hugo, 27/11): aceites esenciales, dentro del sistema de fragancias. Se detectan por la planta + «oil» (ver AE_PLANTAS);
@@ -91,6 +94,15 @@ function estado(p){
   _cache.set(p, o);
   return o;
 }
+/* Perfume en traza (Hugo, 30/11, caso T1-27: «si lleva muy muy poco perfume no pasa nada»): todo lo que perfuma (parfum, fragrance o aceite esencial)
+   va detrás de la línea del 1 % (el primer conservante o espesante de CFG.linea_1pct) y en el último 15 % de la lista. Sin esa línea no se sabe y no cuenta. */
+function perfumeTraza(p){
+  const inci = unirPartidos((p.inci_completo || []).map(n));
+  const linea = inci.findIndex(x => CFG.linea_1pct.some(l => x.includes(l)));
+  if(linea < 0) return false;
+  const pos = inci.map((x, i) => (A.perfume[0].some(f => x.includes(f)) || esAceiteEsencial(x)) ? i : -1).filter(i => i >= 0);
+  return pos.length > 0 && pos.every(i => i > linea && i >= .85 * (inci.length - 1));   // y entre lo último de la lista
+}
 /* Está en la fórmula, en cualquier posición. Para vetos de seguridad. */
 const lleva = (p, k) => !!estado(p)[k];
 /* Está a dosis útil: declarada, probable, o de dosis media/muy baja (donde la posición no descarta). */
@@ -99,4 +111,4 @@ const aDosis = (p, k) => { const e = estado(p)[k]; return !!e && e.estado !== "t
 /* Aceites esenciales que lleva, por su nombre INCI (para nombrarlos en el motivo y en el aviso). */
 const aceitesEsenciales = p => { const l = p.inci_completo || [], u = unirPartidos(l.map(n)); return l.map((x, i) => u[i] !== n(x) ? x + " " + l[i + 1] : x).filter((x, i) => esAceiteEsencial(u[i])); };
 
-module.exports = {A, RETINOIDES, ACIDOS, nombre, estado, lleva, aDosis, n, aceitesEsenciales};
+module.exports = {A, RETINOIDES, ACIDOS, nombre, estado, lleva, aDosis, n, aceitesEsenciales, perfumeTraza};
