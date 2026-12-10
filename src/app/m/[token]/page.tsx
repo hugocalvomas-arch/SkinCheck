@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 import { FotoMovil } from './FotoMovil'
 
-export const metadata: Metadata = { title: 'SkinRead · Foto con el móvil', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Hugo’s Skin Read · Foto con el móvil', robots: { index: false, follow: false } }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false, themeColor: '#ffffff' }
 
 async function Contenido({ params }: { params: Promise<{ token: string }> }) {

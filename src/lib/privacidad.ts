@@ -28,7 +28,7 @@ export const AVISO_INICIO = (farmacia: string) => [
 /** Segunda capa: el resto de la información obligatoria. */
 export const AVISO_DETALLE = [
   'Base legal: tu consentimiento explícito (arts. 6.1.a y 9.2.a del RGPD). Si no aceptas, te atienden igual en el mostrador.',
-  'SkinRead presta el servicio a la farmacia como encargado del tratamiento, con un contrato que le impide usar tus datos para otra cosa.',
+  'Hugo’s Skin Read presta el servicio a la farmacia como encargado del tratamiento, con un contrato que le impide usar tus datos para otra cosa.',
   'Proveedores: Supabase (base de datos, Irlanda) y Vercel (servidor, Fráncfort). Si haces la foto, Perfect Corp (EE. UU.). Si pides el informe por email, Resend (EE. UU.). Las transferencias fuera de la UE se hacen con cláusulas contractuales tipo o el Marco de Privacidad UE-EE. UU.',
   'Puedes pedir acceso, rectificación, supresión, limitación u oposición, y retirar tu consentimiento en cualquier momento. Si no te atendemos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).',
   `Tu foto solo se guarda si lo aceptas aparte: ${DIAS_FOTO} días, para enseñarte el antes y el después en tu revisión. Solo se puede ver en esta farmacia con tu código y se borra sola. Puedes borrarla antes con tu código.`,
@@ -37,13 +37,13 @@ export const AVISO_DETALLE = [
 
 /** Aviso antes de la foto. */
 export const AVISO_FOTO = [
-  'Ni la farmacia ni SkinRead guardan tu foto si no lo pides.',
+  'Ni la farmacia ni Hugo’s Skin Read guardan tu foto si no lo pides.',
   'La foto la analiza Perfect Corp, con servidores en EE. UU. Según su política, la borra en un plazo de 30 días.',
   'La IA mide el aspecto de la piel; no te identifica. La simulación del "después" también la genera una IA.',
 ]
 
 export const AVISO_EMAIL = (conFoto: boolean) =>
-  `Acepto recibir el informe en este email.${conFoto ? ' El PDF incluye mi foto.' : ''} Ni la farmacia ni SkinRead guardan el email; lo envía Resend (EE. UU.), que conserva un registro del envío.`
+  `Acepto recibir el informe en este email.${conFoto ? ' El PDF incluye mi foto.' : ''} Ni la farmacia ni Hugo’s Skin Read guardan el email; lo envía Resend (EE. UU.), que conserva un registro del envío.`
 
 /** Permiso aparte (casilla sin marcar por defecto) para guardar la foto hasta la revisión. */
 export const AVISO_GUARDAR_FOTO =
