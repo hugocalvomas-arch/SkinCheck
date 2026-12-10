@@ -1,6 +1,5 @@
 'use client'
 /* eslint-disable @next/next/no-img-element, @typescript-eslint/no-explicit-any */
-import { htmlAtlas } from '@/lib/informeAtlas'
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { ArrowLeft, ArrowRight, ArrowsLeftRight, CalendarCheck, Check, Clock, Drop, EnvelopeSimple, Eye, FilePdf, Flask, HandSoap, Moon, Sun, Umbrella } from '@phosphor-icons/react'
@@ -8,7 +7,6 @@ import { aTrabajar, nivelPiel } from '@/lib/escalaPiel'
 import { AVISO_EMAIL } from '@/lib/privacidad'
 import { enviarInformeEmail } from './actions'
 import { textosConsulta } from './consultas'
-import { informeOnline } from '@/app/piel/acciones'
 
 // Resultado en el iPad como un recorrido con «Siguiente»: primero la piel (foto y medidas),
 // luego los ingredientes y por qué, luego los productos, y al final cómo llevárselo.
@@ -76,7 +74,6 @@ export function Informe({ res, foto, farmacia, emailActivo = true, onFin, simula
         {actual === 'productos' && <PasoProductos R={R} nivel={nivel} onNivel={setNivel} ingredientes={res.lectura?.ingredientes ?? []} online={!!online} />}
         {actual === 'semana' && <PasoSemana rut={rut} />}
         {actual === 'futuro' && sim && <PasoFuturo sim={sim} objetivos={res.lectura?.objetivos ?? []} />}
-        {actual === 'llevar' && online && <PasoOnline res={res} rut={rut} foto={foto} nivel={nivel} sesion={online.sesion} />}
         {actual === 'llevar' && !online && <PasoLlevar res={res} rut={rut} foto={foto} farmacia={farmacia} nivel={nivel} emailActivo={emailActivo} />}
       </div>
       <footer className="sticky bottom-0 z-10 border-t border-[var(--k-line)] bg-papel/95 backdrop-blur-sm">
@@ -609,63 +606,6 @@ function PasoLlevar({ res, rut, foto, farmacia, nivel, emailActivo }: { res: any
 
 /* ---------- 5 (web). Tu informe ---------- */
 
-function PasoOnline({ res, rut, foto, nivel, sesion }: { res: any; rut: any; foto: string | null; nivel: Nivel; sesion: string }) {
-  const [estado, setEstado] = useState<'' | 'preparando' | 'ok' | string>('')
-  const productos: any[] = (rut.productos ?? []).filter((p: any) => p.producto)
-  const manana = productos.filter((p: any) => p.turno === 'AM' || p.turno === 'AMPM')
-  const noche = productos.filter((p: any) => p.turno === 'PM' || p.turno === 'AMPM')
-  async function descargar() {
-    setEstado('preparando')
-    const r = await informeOnline(sesion, { foto: res.foto, rutinas: res.rutinas, lectura: res.lectura, respuestas: res.respuestas }, foto?.startsWith('data:') ? foto : null, nivel)
-    if ('error' in r) return setEstado(r.error)
-    const bytes = Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0))
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-    const a = document.createElement('a')
-    a.href = url; a.download = 'mi-informe-de-piel.pdf'; a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    setEstado('ok')
-  }
-  // Informe «atlas» (web para consumidora): se abre en una pestaña nueva, se ve en el móvil y se guarda en PDF
-  function verAtlas() {
-    if (!res.atlas) return
-    const html = htmlAtlas(res.atlas, nivel, foto && (foto.startsWith('data:') || foto.startsWith('/')) ? foto : null, location.origin)
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
-    const w = window.open(url, '_blank')
-    if (!w) location.href = url
-    setTimeout(() => URL.revokeObjectURL(url), 120_000)
-  }
-  function whatsapp() {
-    const lineas = ['Mi rutina de piel', '']
-    if (manana.length) lineas.push('Mañana:', ...manana.map((p: any) => `- ${p.marca} ${p.producto}`), '')
-    if (noche.length) lineas.push('Noche:', ...noche.map((p: any) => `- ${p.marca} ${p.producto}${p.frecuencia ? ` · ${p.frecuencia.toLowerCase()}` : ''}`), '')
-    lineas.push('Repite el análisis en 8 a 12 semanas para comparar.')
-    window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank', 'noopener')
-  }
-  return (
-    <div className="grid gap-8">
-      <div className="grid gap-3 max-w-3xl">
-        <Titulo texto="Tu informe es tuyo" />
-        <p className="texto m-0 r-sube" style={{ ['--d' as any]: '400ms' }}>Descárgalo ahora: no guardamos tu foto ni tus respuestas, así que después no podremos volver a generarlo.</p>
-      </div>
-      <section className="grid gap-4 md:grid-cols-2">
-        <div className="r-sube rounded-[var(--radius-card)] border-2 border-[var(--k-accent)] p-6 grid gap-3 content-start" style={{ ['--d' as any]: '600ms' }}>
-          <p className="text-xl font-medium flex items-center gap-2 m-0"><FilePdf size={22} className="text-[var(--k-accent)]" /> Tu estudio completo</p>
-          <p className="text-[var(--k-muted)] leading-relaxed m-0">Unas 12 páginas: tus 11 notas explicadas, tus fotos por zona, por qué cada ingrediente, tu semana, tu calendario y cada producto con su ficha completa.</p>
-          {res.atlas ? <button onClick={verAtlas} className="boton justify-self-start">Ver mi estudio</button> : sesion === 'ejemplo' ? <p className="text-sm text-[var(--k-muted)] m-0">En tu análisis, aquí abres tu estudio completo.</p> : null}
-          {res.atlas && <p className="text-sm text-[var(--k-muted)] m-0">Se abre en otra pestaña. Pulsa «Guardar en PDF» para tenerlo siempre.</p>}
-          {sesion !== 'ejemplo' && <button onClick={descargar} disabled={estado === 'preparando'} className="justify-self-start text-sm text-[var(--k-accent)] underline underline-offset-4">{estado === 'preparando' ? 'Preparando…' : 'Descargar también el resumen en PDF'}</button>}
-          {estado && estado !== 'preparando' && estado !== 'ok' && <p role="alert" className="text-sm text-[var(--k-warn)] m-0">{estado}</p>}
-        </div>
-        <div className="r-sube rounded-[var(--radius-card)] bg-[var(--k-accent-soft)] p-6 grid gap-3 content-start" style={{ ['--d' as any]: '800ms' }}>
-          <p className="text-xl font-medium flex items-center gap-2 m-0"><CalendarCheck size={22} className="text-[var(--k-accent)]" /> Guárdate la rutina</p>
-          <p className="text-[var(--k-muted)] leading-relaxed m-0">Mándatela por WhatsApp para tenerla a mano cuando vayas a comprar.</p>
-          <button onClick={whatsapp} className="boton-sec justify-self-start">Enviármela por WhatsApp</button>
-        </div>
-      </section>
-      <p className="text-sm text-[var(--k-muted)] m-0">Análisis cosmético orientativo, no un diagnóstico médico. La simulación está generada con IA y no es una promesa de resultado. Si tienes dudas con algún producto, pregunta a un profesional.</p>
-    </div>
-  )
-}
 
 function InformeEmail({ consejo, foto, nivel }: { consejo: string; foto: string | null; nivel: string }) {
   const [email, setEmail] = useState('')
